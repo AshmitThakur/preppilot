@@ -13,7 +13,7 @@ function Section({ id, title, children }: { id: string; title: string; children:
       aria-labelledby={`${id}-title`}
     >
       <h2 id={`${id}-title`} className="headline text-2xl print:text-[11pt]">{title}</h2>
-      <div className="mt-3 max-w-[70ch] space-y-2 leading-relaxed print:mt-1 print:max-w-none print:space-y-1 print:text-[9.5pt] print:leading-snug">
+      <div className="mt-3 max-w-[70ch] space-y-2 leading-relaxed print:mt-1 print:max-w-none print:space-y-0.5 print:text-[9.5pt] print:leading-[1.3]">
         {children}
       </div>
     </section>
@@ -58,9 +58,9 @@ export function DossierView({ result }: { result: DossierResult }) {
 
       <article className="print-sheet wrap-anywhere min-w-0">
         <header className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
-          <div>
+          <div className="print:flex print:w-full print:items-baseline print:justify-between print:gap-4">
             <h1 className="headline text-4xl sm:text-6xl print:text-2xl">{company}</h1>
-            <p className="mt-2 text-muted print:text-[9.5pt]">
+            <p className="mt-2 text-muted print:mt-0 print:shrink-0 print:text-[9.5pt]">
               Interview brief, {formatDate(date, "long")}
               {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
             </p>
@@ -76,13 +76,13 @@ export function DossierView({ result }: { result: DossierResult }) {
           </div>
         ) : null}
 
-        <div className="mt-8 space-y-10 print:mt-3 print:space-y-3">
+        <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
           <BeforeYouWalkIn dossier={dossier} />
 
           {/* Not a <Section>, because the cards use the full width. */}
           <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 print:border-t print:border-rule print:pt-2">
             <h2 id="questions-title" className="headline text-2xl print:text-[11pt]">Likely questions</h2>
-            <ol className="mt-4 space-y-3 print:mt-1 print:list-decimal print:space-y-0.5 print:pl-5 print:text-[9.5pt] print:leading-snug">
+            <ol className="mt-4 space-y-3 print:mt-1 print:list-decimal print:space-y-0.5 print:pl-5 print:text-[9.5pt] print:leading-[1.3]">
               {dossier.questions.map((q, i) => (
                 <li
                   key={i}
@@ -128,7 +128,7 @@ export function DossierView({ result }: { result: DossierResult }) {
 
           <Section id="news" title="Recent news">
             {dossier.news.length ? (
-              <ul className="list-disc space-y-1 pl-5">
+              <ul className="list-disc space-y-1 pl-5 print:space-y-0">
                 {dossier.news.map((item, i) => {
                   const src = sourceByNumber.get(item.source);
                   return (
@@ -149,7 +149,7 @@ export function DossierView({ result }: { result: DossierResult }) {
           </Section>
 
           <Section id="ask" title="Questions to ask them">
-            <ul className="list-disc space-y-1 pl-5">
+            <ul className="list-disc space-y-1 pl-5 print:space-y-0">
               {dossier.askThem.map((q, i) => (
                 <li key={i}>{q}</li>
               ))}
@@ -157,18 +157,20 @@ export function DossierView({ result }: { result: DossierResult }) {
           </Section>
 
           {sources.length ? (
-            <Section id="sources" title="Sources">
-              <ol className="print:text-[8pt]">
-                {sources.map((s) => (
-                  <li key={s.n}>
-                    [{s.n}]{" "}
-                    <a href={s.url} target="_blank" rel="noreferrer" className="text-link inline-block py-0.5 print:py-0">
-                      {s.title}
-                    </a>
-                  </li>
-                ))}
-              </ol>
-            </Section>
+            <div className="print-if-room">
+              <Section id="sources" title="Sources">
+                <ol className="print:text-[9pt]">
+                  {sources.map((s) => (
+                    <li key={s.n}>
+                      [{s.n}]{" "}
+                      <a href={s.url} target="_blank" rel="noreferrer" className="text-link inline-block py-0.5 print:py-0">
+                        {s.title}
+                      </a>
+                    </li>
+                  ))}
+                </ol>
+              </Section>
+            </div>
           ) : null}
         </div>
       </article>

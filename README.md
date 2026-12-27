@@ -53,6 +53,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **Speed over deep thinking.** Gemini 3.8 Flash runs on "low", the least thinking it allows, and gets 15 seconds. After that, waiting costs more than moving on to Flash-Lite, which answers in a few seconds.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
+- **The PDF is one A4 page.** The text never shrinks to fit. The sources are printed only when the whole list fits at the bottom, and an unusually long brief runs on to a second page.
 - **A usage limit.** Each person gets 10 briefs and 30 practice checks an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
 
 ## Run locally

@@ -33,7 +33,7 @@ export function ResumeMatch({ match }: { match: Match }) {
             <span className="font-semibold">
               {STATUS_LABEL[r.status]}: {r.requirement}
             </span>
-            {r.proof ? <span className="block print:inline print:before:content-['._']">Your best proof: “{r.proof}”</span> : null}
+            {r.proof ? <span className="block print:inline print:before:content-['._']">Best proof: “{r.proof}”</span> : null}
             {r.gap ? <span className="block print:inline print:before:content-['._']">Gap: {r.gap}</span> : null}
           </li>
         ))}

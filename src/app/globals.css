@@ -125,7 +125,10 @@ mark {
 @media print {
   @page {
     size: A4;
-    margin: 14mm;
+    margin: 12mm;
+  }
+  main {
+    padding: 0 !important;
   }
   body {
     background: #fff;
@@ -138,6 +141,41 @@ mark {
     border: none !important;
     padding: 0 !important;
     max-width: none !important;
+    /* One page is 273mm high inside the margins. A tiny bit less, so rounding can't add a blank page. */
+    min-height: 272mm;
+  }
+  .print-sheet,
+  .print-body {
+    display: flex;
+    flex-direction: column;
+  }
+  .print-body {
+    flex: 1 0 auto;
+  }
+  .print-body > * {
+    flex: none;
+    margin: 0 !important;
+    padding-top: 2.5mm;
+  }
+  /*
+   * The sources only get the space left at the bottom of page one. When the list is too tall for it,
+   * "wrap" moves the whole list into a second column, off the page, where it is hidden.
+   */
+  .print-if-room {
+    display: flex;
+    flex-flow: column wrap;
+    flex: 1 1 0 !important;
+    padding: 0 !important;
+    min-height: 0;
+    overflow: hidden;
+    contain: size; /* never split it over two pages */
+  }
+  .print-if-room::before {
+    content: "";
+  }
+  .print-if-room > *,
+  .print-if-room::before {
+    width: 100%;
   }
   a {
     color: inherit;
