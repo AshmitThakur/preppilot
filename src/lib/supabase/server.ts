@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { io } from "next/cache";
 import { cookies } from "next/headers";
 
 /**
@@ -6,6 +7,9 @@ import { cookies } from "next/headers";
  * It reads and writes the auth session through Next.js cookies.
  */
 export async function createClient() {
+  // Supabase checks the current time to see if the session expired, so wait for a real
+  // request instead of letting Next.js run this while it prerenders a page.
+  await io();
   const cookieStore = await cookies();
 
   return createServerClient(
