@@ -3,6 +3,8 @@ import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
 import { BoardingPass } from "./BoardingPass";
 import { Checklist } from "./Checklist";
+import { InterviewPlan } from "./InterviewPlan";
+import { NewsUpdates } from "./NewsUpdates";
 import { PdfButton } from "./PdfButton";
 import { ResumeMatch } from "./ResumeMatch";
 
@@ -49,7 +51,7 @@ function SectionMenu({ hasSources }: { hasSources: boolean }) {
 }
 
 export function DossierView({ result }: { result: DossierResult }) {
-  const { id, company, dossier, sources, notes, run, createdAt } = result;
+  const { id, company, jobTitle, dossier, sources, notes, run, createdAt, plan } = result;
   const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
   const date = createdAt ? new Date(createdAt) : new Date();
 
@@ -67,6 +69,7 @@ export function DossierView({ result }: { result: DossierResult }) {
             </p>
           ) : null}
         </div>
+        {id ? <InterviewPlan id={id} company={company} jobTitle={jobTitle} saved={plan} /> : null}
         {/* The PDF has this plain heading instead of the boarding pass. */}
         <header className="hidden items-baseline justify-between gap-4 print:flex">
           <h1 className="headline text-2xl">{company}</h1>
@@ -84,7 +87,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
           <BeforeYouWalkIn dossier={dossier} />
 
-          <Checklist briefId={id} questions={dossier.questions} />
+          <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} />
 
           <Section id="role" title="The role">
             <p>{dossier.role}</p>
@@ -137,6 +140,7 @@ export function DossierView({ result }: { result: DossierResult }) {
             ) : (
               <p className="text-muted">No news from the last six months found.</p>
             )}
+            {id ? <NewsUpdates id={id} saved={plan} /> : null}
           </Section>
 
           <Section id="ask" title="Questions to ask them">

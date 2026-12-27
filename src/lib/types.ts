@@ -1,3 +1,4 @@
+import type { Plan } from "./interview";
 import type { Dossier } from "./schema";
 import type { Source } from "./research";
 import type { RunInfo } from "./generate";
@@ -12,4 +13,5 @@ export type DossierResult = {
   run?: Pick<RunInfo, "model" | "latencyMs">;
   notes: string[];
   createdAt?: string;
+  plan?: Plan | null; // interview date, status, ticks and new stories
 };

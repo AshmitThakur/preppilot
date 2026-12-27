@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useEffect, useSyncExternalStore } from "react";
+import { post } from "./post";
 
 const EVENT = "ready-changed";
 
@@ -13,40 +14,82 @@ export function parseReady(saved: string | null, questionCount: number): number[
   }
 }
 
-// What was ticked since the page loaded, for briefs without an id and browsers that don't allow saving.
-const memory = new Map<string, string>();
+/*
+ * Ticks are saved in the person's account, so a phone and a laptop show the same ones. A tick is first written to
+ * this browser and removed again once the account has it. So whatever is still in the browser hasn't been saved yet:
+ * it wins over the account's copy, and is sent again the next time the brief is opened.
+ */
 
-function read(key: string): string | null {
+// The newest ticks since the page loaded, also for briefs without an id and browsers that don't allow saving.
+const memory = new Map<string, string>();
+const sending = new Map<string, Promise<void>>();
+const sent = new Map<string, string>(); // the last ticks the account has
+
+function inBrowser(key: string): string | null {
   try {
-    return localStorage.getItem(key) ?? memory.get(key) ?? null;
+    return localStorage.getItem(key);
   } catch {
-    return memory.get(key) ?? null;
+    return null;
   }
 }
 
+const read = (key: string) => inBrowser(key) ?? memory.get(key) ?? null;
+
 function subscribe(onChange: () => void) {
+  // The same brief open in another tab.
+  function onStorage(e: StorageEvent) {
+    if (e.key?.startsWith("ready:") && e.newValue) memory.set(e.key, e.newValue);
+    onChange();
+  }
   window.addEventListener(EVENT, onChange);
-  window.addEventListener("storage", onChange); // the same brief open in another tab
+  window.addEventListener("storage", onStorage);
   return () => {
     window.removeEventListener(EVENT, onChange);
-    window.removeEventListener("storage", onChange);
+    window.removeEventListener("storage", onStorage);
   };
 }
 
-/** Which questions are ticked "Ready". Kept in this browser only, never sent to the server. */
-export function useReady(briefId: string | null, questions: string[]) {
+/** Saves the newest ticks to the account. One at a time, so an older list can't arrive last and win. */
+function send(briefId: string, key: string, questionCount: number) {
+  const job = (sending.get(key) ?? Promise.resolve()).then(async () => {
+    const saving = read(key);
+    if (saving === null || saving === sent.get(key)) return;
+    try {
+      await post("/api/plan", {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dossierId: briefId, ready: parseReady(saving, questionCount) }),
+      });
+      sent.set(key, saving);
+      if (!memory.has(key)) memory.set(key, saving);
+      if (inBrowser(key) === saving) localStorage.removeItem(key);
+    } catch {
+      // Still in this browser, and sent again next time.
+    }
+  });
+  sending.set(key, job);
+}
+
+/** Which questions are ticked "Ready". `account` is what was saved in the account when the page loaded. */
+export function useReady(briefId: string | null, questions: string[], account: number[] = []) {
   // A brief that isn't saved has no id to remember it by, so its ticks last until the page is closed.
   const key = briefId ? `ready:${briefId}` : `unsaved:${questions[0]}`;
   const saved = useSyncExternalStore(subscribe, () => read(key), () => null);
-  const ready = parseReady(saved, questions.length);
+  const ready = parseReady(saved ?? JSON.stringify(account), questions.length);
+
+  useEffect(() => {
+    if (briefId && inBrowser(key) !== null) send(briefId, key, questions.length);
+  }, [briefId, key, questions.length]);
 
   function setReady(index: number, isReady: boolean) {
     const next = JSON.stringify(isReady ? [...ready, index] : ready.filter((n) => n !== index));
     memory.set(key, next);
-    try {
-      if (briefId) localStorage.setItem(key, next);
-    } catch {
-      // Not saved, but the tick still shows until the page is closed.
+    if (briefId) {
+      try {
+        localStorage.setItem(key, next);
+      } catch {
+        // Not kept in the browser, but it is still sent to the account.
+      }
+      send(briefId, key, questions.length);
     }
     window.dispatchEvent(new Event(EVENT));
   }

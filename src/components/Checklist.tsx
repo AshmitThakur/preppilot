@@ -4,9 +4,11 @@ import { useState } from "react";
 import { useReady } from "@/lib/ready";
 import { PracticeQuestion } from "./PracticeQuestion";
 
+type Props = { briefId: string | null; questions: string[]; savedReady?: number[] };
+
 /** The likely questions as a checklist: open one to practice it, tick it when your answer is ready. */
-export function Checklist({ briefId, questions }: { briefId: string | null; questions: string[] }) {
-  const { ready, setReady } = useReady(briefId, questions);
+export function Checklist({ briefId, questions, savedReady }: Props) {
+  const { ready, setReady } = useReady(briefId, questions, savedReady);
   // Only a tick made just now is animated, not the ones loaded from last time.
   const [justTicked, setJustTicked] = useState<number | null>(null);
 

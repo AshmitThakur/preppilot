@@ -54,6 +54,8 @@ export function isOwnSite(url: string, company: string): boolean {
 
 export const isOutlet = (url: string) => OUTLETS.some((site) => hostOf(url) === site || hostOf(url).endsWith(`.${site}`));
 
+const isTrusted = (url: string, company: string) => isOwnSite(url, company) || isOutlet(url);
+
 /** The words of a headline without the site's name, cut short so "losses" and "loss" match. */
 const headlineWords = (title: string, company: string) => {
   const name = new Set(plainName(company).split(" "));
@@ -67,6 +69,23 @@ function sameStory(a: Set<string>, b: Set<string>): boolean {
   return shared >= 2 && shared >= Math.min(a.size, b.size) / 2;
 }
 
+/**
+ * Stories the brief doesn't have yet: not older than `since`, not the same page, and not the same story again.
+ * No AI looks at these, so only the company's own site and known outlets count.
+ */
+export function pickNew<T extends NewsPage>(company: string, pages: T[], known: { title: string; url: string }[], since: string, now = new Date()): T[] {
+  const urls = new Set(known.map((k) => k.url));
+  const stories = known.map((k) => headlineWords(k.title, company));
+  const unseen = pages.filter(
+    (p) =>
+      !urls.has(p.url) &&
+      isTrusted(p.url, company) &&
+      Date.parse(p.published_date ?? "") >= Date.parse(since) &&
+      !stories.some((words) => sameStory(words, headlineWords(p.title, company))),
+  );
+  return pickNews(company, unseen, now);
+}
+
 /** Up to five recent stories about the company: its own site and known outlets first, each story once. */
 export function pickNews<T extends NewsPage>(company: string, pages: T[], now = new Date()): T[] {
   const start = Date.parse(newsStart(now));
@@ -77,7 +96,7 @@ export function pickNews<T extends NewsPage>(company: string, pages: T[], now = 
     return date >= start && text.includes(name) && !isListPage(p.url, p.title) && !SHARE_PRICE.test(p.title) && !SOCIAL.test(hostOf(p.url));
   });
 
-  const trusted = good.filter((p) => isOwnSite(p.url, company) || isOutlet(p.url));
+  const trusted = good.filter((p) => isTrusted(p.url, company));
   const others = good.filter((p) => !trusted.includes(p));
   const picked: { page: T; words: Set<string> }[] = [];
   const add = (from: T[], max: number) => {

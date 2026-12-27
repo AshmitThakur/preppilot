@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { saveFile } from "@/lib/save-file";
 import type { DossierResult } from "@/lib/types";
 
 /** Saves the brief as a PDF file. The PDF library is big, so it is only loaded on the first click. */
@@ -19,7 +20,7 @@ export function PdfButton({ result }: { result: DossierResult }) {
         return;
       }
       brief.registerFonts();
-      save(await brief.makePdf(result, (doc) => pdf(doc).toBlob()), brief.pdfName(result.company));
+      saveFile(await brief.makePdf(result, (doc) => pdf(doc).toBlob()), brief.pdfName(result.company));
     } catch (error) {
       console.error("PDF failed:", error);
       setMessage("Couldn't make the PDF. Try again, or print this page and choose Save as PDF.");
@@ -36,13 +37,4 @@ export function PdfButton({ result }: { result: DossierResult }) {
       <p role="status" className="text-sm">{message}</p>
     </div>
   );
-}
-
-function save(file: Blob, name: string) {
-  const url = URL.createObjectURL(file);
-  const link = document.createElement("a");
-  link.href = url;
-  link.download = name;
-  link.click();
-  setTimeout(() => URL.revokeObjectURL(url), 60_000); // some browsers read it a moment later
 }

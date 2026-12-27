@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isListPage, isOwnSite, pickNews } from "./news";
+import { isListPage, isOwnSite, pickNew, pickNews } from "./news";
 
 const now = new Date("2026-12-27T00:00:00Z");
 const page = (url: string, title: string, published_date: string | null = "Fri, 18 Dec 2026 10:00:00 GMT") => ({ url, title, content: "", published_date });
@@ -61,4 +61,16 @@ describe("pickNews", () => {
       ),
     ).toHaveLength(2);
   });
+});
+
+it("finds only stories the brief doesn't have", () => {
+  const known = [{ url: "https://inc42.com/a", title: "CRED Slashes FY26 Operating Loss 46% To ₹159 Cr, Revenue Up 4%" }];
+  const pages = [
+    page("https://inc42.com/a", "CRED opens an office in Pune"), // the same page, with a new title
+    page("https://entrackr.com/a", "CRED reports Rs 2,846 Cr revenue and Rs 159 Cr operating loss in FY26"),
+    page("https://entrackr.com/b", "CRED launches a mentorship network", "Mon, 02 Nov 2026 10:00:00 GMT"), // older than the brief
+    page("https://geo.sig.ai/brands/cred", "CRED revenue and market share 2026"), // not a known outlet
+    page("https://www.livemint.com/a", "Cred gets RBI approval to acquire NBFC Newtap", "Sat, 26 Dec 2026 10:00:00 GMT"),
+  ];
+  expect(pickNew("CRED", pages, known, "2026-12-15", now).map((p) => p.url)).toEqual(["https://www.livemint.com/a"]);
 });

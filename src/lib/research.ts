@@ -1,4 +1,5 @@
-import { newsStart, OUTLETS, pickNews, type NewsPage } from "./news";
+import { newsStart, OUTLETS, pickNew, pickNews, type NewsPage } from "./news";
+import type { NewsUpdate } from "./interview";
 
 /**
  * Web research step: asks Tavily for recent news and a company overview.
@@ -28,6 +29,18 @@ async function tavilySearch(options: object): Promise<NewsPage[]> {
   return data.results ?? [];
 }
 
+/** Not "latest news": that finds pages with that title, which are lists and not stories. */
+const searchNews = (company: string, start: string) =>
+  tavilySearch({
+    query: `${company} company announces`,
+    topic: "news",
+    max_results: 20,
+    start_date: start,
+    filter_by_published_date: true, // leave out pages without a date
+    include_domains: OUTLETS,
+    include_domains_mode: "prefer", // others may still appear, like the company's own newsroom
+  });
+
 const isoDate = (date?: string | null) => (date ? new Date(date).toISOString().slice(0, 10) : undefined);
 
 export async function research(company: string): Promise<{ sources: Source[]; ok: boolean }> {
@@ -46,16 +59,7 @@ export async function research(company: string): Promise<{ sources: Source[]; ok
         topic: "general",
         max_results: 5,
       }).catch(noResults),
-      // Not "latest news": that finds pages with that title, which are lists and not stories.
-      tavilySearch({
-        query: `${company} company announces`,
-        topic: "news",
-        max_results: 20,
-        start_date: newsStart(),
-        filter_by_published_date: true, // leave out pages without a date
-        include_domains: OUTLETS,
-        include_domains_mode: "prefer", // others may still appear, like the company's own newsroom
-      }).catch(noResults),
+      searchNews(company, newsStart()).catch(noResults),
     ]);
     const news = pickNews(company, found);
 
@@ -76,4 +80,11 @@ export async function research(company: string): Promise<{ sources: Source[]; ok
     // Research being down should not stop the brief: generate from the job description alone.
     return { sources: [], ok: false };
   }
+}
+
+/** "Check for updates": one news search, no AI. Throws when the search fails, so that isn't shown as "nothing new". */
+export async function findUpdates(company: string, known: { title: string; url: string }[], madeOn: string): Promise<NewsUpdate[]> {
+  const since = [madeOn.slice(0, 10), newsStart()].sort()[1]; // the later of the two
+  const pages = pickNew(company, await searchNews(company, since), known, since);
+  return pages.map(({ title, url, published_date }) => ({ title, url, date: isoDate(published_date)! }));
 }

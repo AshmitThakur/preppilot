@@ -7,6 +7,7 @@ import {
   STATUSES,
   type Match,
 } from "./match";
+import { INTERVIEW_STATUSES } from "./interview";
 import { MAX_QUESTIONS, MIN_QUESTIONS, QUESTION_KINDS, questionsProblem } from "./questions";
 
 /** The shape the AI must answer in. `generate.ts` turns it into the Dossier that gets saved. */
@@ -126,3 +127,14 @@ export const PracticeRequestSchema = z.object({
   questionIndex: z.number().int().min(0),
   answer: z.string().trim().min(20, "Write at least a sentence or two.").max(4000, "Keep it under 4,000 characters."),
 });
+
+/** What the browser sends to /api/plan. Only what changed is sent, and the rest is left alone. */
+export const PlanRequestSchema = z.object({
+  dossierId: z.uuid(),
+  interviewAt: z.iso.datetime("Pick a date and a time.").nullable().optional(),
+  status: z.enum(INTERVIEW_STATUSES).optional(),
+  ready: z.array(z.number().int().min(0).max(MAX_QUESTIONS - 1)).max(MAX_QUESTIONS).optional(),
+});
+
+/** What the browser sends to /api/updates. */
+export const UpdatesRequestSchema = z.object({ dossierId: z.uuid() });
