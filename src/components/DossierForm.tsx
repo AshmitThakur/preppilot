@@ -10,7 +10,7 @@ import { Waiting } from "./Waiting";
 
 const SECTIONS = [
   "Three questions to have ready, and the gap to prepare for",
-  "More likely questions, with practice",
+  "More likely questions, and an interviewer who argues back",
   "The job in plain words",
   "How your resume matches, if you add one",
   "The company and its recent news, with links",

@@ -15,7 +15,7 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 5. Resume match: a score out of 10, with your best proof or the gap for each main requirement
 6. Questions to ask the interviewer
 
-You can also practise: type an answer to any likely question, or say it aloud and correct the transcript. Then get feedback on it, or have it pushed back on: two tough follow-ups about things you really said, read aloud by the browser, and a scorecard that quotes you.
+**Then practise with an interviewer who argues back.** Say your answer to a likely question, or type it. You get two tough follow-ups about things you really said, read aloud by the browser, and a scorecard that quotes you. You can also just have an answer checked. The landing page and the sample brief show a written example.
 
 Each brief can have an interview date. History then works as a tracker: upcoming interviews first, with a countdown, how many questions you've ticked, and a status. "Add to calendar" downloads a calendar file with reminders one day and one hour before, and "Check for updates" looks for news that came out after the brief was made.
 

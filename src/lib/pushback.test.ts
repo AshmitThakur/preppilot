@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { geminiAudioType } from "./audio";
 import { buildFollowUpPrompt, buildScorecardPrompt } from "./prompt";
-import { followUpSchema, isQuote, PushbackRequestSchema, scorecardSchema } from "./pushback";
+import { pushbackExample } from "./pushback-example";
+import { followUpSchema, isQuote, PushbackRequestSchema, ROUNDS, scorecardSchema } from "./pushback";
 
 const first = "Um, I built a mess menu app in React. It was really fast, and I improved performance by 50%.";
 const reply = "I timed the page before and after, on my own phone.";
@@ -74,4 +75,10 @@ it("knows which recordings Gemini can take", () => {
   expect(geminiAudioType("audio/mp4")).toBe("audio/m4a");
   expect(geminiAudioType("video/mp4")).toBeNull();
   expect(geminiAudioType("")).toBeNull();
+});
+
+it("the written example follows the same rules as a real practice", () => {
+  const { answer, rounds, card } = pushbackExample;
+  expect(rounds).toHaveLength(ROUNDS);
+  expect(scorecardSchema([answer, ...rounds.map((r) => r.reply)]).safeParse(card).success).toBe(true);
 });

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askedByCandidate, questionsProblem } from "./questions";
+import { askedByCandidate, firstUnready, questionsProblem } from "./questions";
 import { sampleResult } from "./sample";
 import { templateDossier } from "./template";
 import { aiBrief, aiBriefNoResume } from "./test-brief";
@@ -58,3 +58,10 @@ describe("questionsProblem", () => {
     expect(questionsProblem(good, false)).toContain("There is no resume");
   });
 });
+
+it.each([
+  [[], 0],
+  [[0, 1, 3], 2],
+  [[1], 0],
+  [[0, 1, 2, 3], 0], // all ticked, so start again
+])("after ticking %j, practises question %i next", (ready, next) => expect(firstUnready(ready, 4)).toBe(next));

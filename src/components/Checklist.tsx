@@ -4,10 +4,10 @@ import { useState } from "react";
 import { useReady } from "@/lib/ready";
 import { PracticeQuestion } from "./PracticeQuestion";
 
-type Props = { briefId: string | null; questions: string[]; savedReady?: number[] };
+type Props = { briefId: string | null; questions: string[]; savedReady?: number[]; isSample?: boolean };
 
-/** The likely questions as a checklist: open one to practice it, tick it when your answer is ready. */
-export function Checklist({ briefId, questions, savedReady }: Props) {
+/** The likely questions as a checklist: open one to practise it, tick it when your answer is ready. */
+export function Checklist({ briefId, questions, savedReady, isSample }: Props) {
   const { ready, setReady } = useReady(briefId, questions, savedReady);
   // Only a tick made just now is animated, not the ones loaded from last time.
   const [justTicked, setJustTicked] = useState<number | null>(null);
@@ -21,7 +21,7 @@ export function Checklist({ briefId, questions, savedReady }: Props) {
           {ready.length} of {questions.length} ready
         </p>
       </div>
-      <p className="no-print mt-1 text-muted">Open a question to practice it. Tick it when you have your answer.</p>
+      <p className="no-print mt-1 text-muted">Open a question and answer it. The interviewer pushes back twice, then scores you. Tick it when you&apos;re ready.</p>
 
       <ol className="mt-4 divide-y divide-rule overflow-hidden rounded-lg border border-rule bg-sheet print:mt-1 print:list-decimal print:divide-y-0 print:space-y-0.5 print:rounded-none print:border-0 print:pl-5 print:text-[9.5pt] print:leading-[1.3]">
         {questions.map((question, i) => (
@@ -34,7 +34,7 @@ export function Checklist({ briefId, questions, savedReady }: Props) {
                 <span aria-hidden className="hidden shrink-0 font-mono text-xl leading-none text-muted group-open:inline">−</span>
               </summary>
               <div className="px-4 pb-4 sm:pr-5 sm:pb-6 sm:pl-16">
-                <PracticeQuestion dossierId={briefId} index={i} question={question} />
+                <PracticeQuestion dossierId={briefId} index={i} question={question} isSample={isSample} />
               </div>
             </details>
 

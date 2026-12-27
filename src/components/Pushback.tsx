@@ -2,8 +2,9 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { post } from "@/lib/post";
-import { ROUNDS, SCORES, type FollowUp, type Round, type Scorecard } from "@/lib/pushback";
+import { ROUNDS, type FollowUp, type Round, type Scorecard } from "@/lib/pushback";
 import { AnswerBox } from "./AnswerBox";
+import { Conversation, ScorecardView } from "./PushbackParts";
 
 type Props = { dossierId: string; index: number; answer: string; first: FollowUp; onClose: () => void };
 type Reply = { followUp?: FollowUp; scorecard?: Scorecard };
@@ -98,15 +99,7 @@ export function Pushback({ dossierId, index, answer, first, onClose }: Props) {
 
   return (
     <div className="space-y-5">
-      <dl className="space-y-3 border-l-4 border-rule pl-4">
-        <Said name="Your answer" words={answer} />
-        {rounds.map((r, i) => (
-          <div key={i} className="space-y-3">
-            <Said name="They pushed back" words={r.followUp} />
-            <Said name="You replied" words={r.reply} />
-          </div>
-        ))}
-      </dl>
+      <Conversation answer={answer} rounds={rounds} />
 
       <div ref={top} tabIndex={-1} className="outline-none">
         {current ? (
@@ -133,7 +126,7 @@ export function Pushback({ dossierId, index, answer, first, onClose }: Props) {
               disabled={loading}
             />
             <div className="flex flex-wrap gap-3">
-              <button disabled={loading || recording} className="btn-plain text-sm">
+              <button disabled={loading || recording} className="btn-main px-4 py-1.5 text-sm">
                 {loading ? "Thinking..." : rounds.length + 1 < ROUNDS ? "Send reply" : "Send reply and see my scorecard"}
               </button>
               <button type="button" onClick={onClose} disabled={loading} className="btn-plain text-sm">Stop</button>
@@ -143,43 +136,12 @@ export function Pushback({ dossierId, index, answer, first, onClose }: Props) {
         ) : null}
 
         {card ? (
-          <section aria-label="Your scorecard" className="space-y-4">
-            <h3 className="headline text-2xl">Your scorecard</h3>
-            <dl className="divide-y divide-rule border-y border-rule">
-              {(Object.keys(SCORES) as (keyof typeof SCORES)[]).map((key) => (
-                <div key={key} className="py-3 sm:grid sm:grid-cols-[12rem_minmax(0,1fr)] sm:gap-4">
-                  <dt className="flex items-baseline justify-between gap-3 sm:block">
-                    <span className="font-semibold">{SCORES[key]}</span>
-                    <span className="font-mono text-sm sm:block">
-                      <span className="text-xl font-bold">{card[key].score}</span>/5
-                    </span>
-                  </dt>
-                  <dd className="mt-1 space-y-1 sm:mt-0">
-                    <p>{card[key].reason}</p>
-                    <p className="text-muted">
-                      You said: <q>{card[key].quote}</q>
-                    </p>
-                  </dd>
-                </div>
-              ))}
-            </dl>
-            <div>
-              <p className="font-semibold">Fix this first</p>
-              <p className="mt-1 text-lg leading-relaxed"><mark>{card.fix}</mark></p>
-            </div>
-            <button onClick={onClose} className="btn-plain text-sm">Practice this question again</button>
-          </section>
+          <div className="space-y-4">
+            <ScorecardView card={card} />
+            <button onClick={onClose} className="btn-plain text-sm">Practise this question again</button>
+          </div>
         ) : null}
       </div>
-    </div>
-  );
-}
-
-function Said({ name, words }: { name: string; words: string }) {
-  return (
-    <div>
-      <dt className="font-mono text-sm text-muted">{name}</dt>
-      <dd className="whitespace-pre-line">{words}</dd>
     </div>
   );
 }

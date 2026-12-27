@@ -37,3 +37,9 @@ export function questionsProblem(questions: Question[], hasResume: boolean): str
   if (!hasResume && count("resume") > 0) return "There is no resume, so remove the questions of kind resume.";
   return null;
 }
+
+/** The question to practise next: the first one that isn't ticked, or the first one when they all are. */
+export function firstUnready(ready: number[], count: number): number {
+  const next = Array.from({ length: count }, (_, i) => i).find((i) => !ready.includes(i));
+  return next ?? 0;
+}

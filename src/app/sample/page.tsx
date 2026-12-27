@@ -16,7 +16,7 @@ export default function SamplePage() {
           This is a sample for a made-up company.{" "}
           <Link href="/" className="text-link inline-block py-1">Make one for a real job</Link>
         </p>
-        <DossierView result={sampleResult} />
+        <DossierView result={sampleResult} isSample />
       </main>
     </>
   );

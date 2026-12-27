@@ -8,6 +8,7 @@ import { Checklist } from "./Checklist";
 import { InterviewPlan } from "./InterviewPlan";
 import { NewsUpdates } from "./NewsUpdates";
 import { PdfButton } from "./PdfButton";
+import { PractiseButton } from "./PractiseButton";
 import { ResumeMatch } from "./ResumeMatch";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -66,7 +67,7 @@ function SectionMenu({ hasSources }: { hasSources: boolean }) {
   );
 }
 
-export function DossierView({ result }: { result: DossierResult }) {
+export function DossierView({ result, isSample }: { result: DossierResult; isSample?: boolean }) {
   const { id, company, jobTitle, dossier, sources, notes, run, createdAt, plan } = result;
   const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
   const facts = companyLines(dossier.company);
@@ -78,6 +79,9 @@ export function DossierView({ result }: { result: DossierResult }) {
 
       <article className="print-sheet wrap-anywhere min-w-0">
         <BoardingPass result={result} />
+        <div className="no-print mt-6">
+          <PractiseButton briefId={id} questions={dossier.questions} savedReady={plan?.ready} />
+        </div>
         <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3">
           <PdfButton result={result} />
           {run ? (
@@ -104,7 +108,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
           <BeforeYouWalkIn dossier={dossier} />
 
-          <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} />
+          <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample} />
 
           <Section id="role" title="The role">
             <p>{dossier.role}</p>
