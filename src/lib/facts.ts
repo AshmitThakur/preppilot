@@ -93,7 +93,7 @@ export const FACTS: Fact[] = [
   },
   {
     kind: "Startup story",
-    text: "Razorpay's co-founder says almost 100 bankers turned him down before launch.",
+    text: "Razorpay's co-founder says he met almost 100 bankers in his search, and most said no.",
     source: "Business Today",
     url: "https://www.businesstoday.in/latest/corporate/story/i-was-rejected-by-nearly-100-banks-razorpays-harshil-mathur-on-building-7-5-bn-fintech-giant-543415-2026-07-17",
     year: 2026,
@@ -115,7 +115,7 @@ export const FACTS: Fact[] = [
   },
   {
     kind: "Startup story",
-    text: "One reader's comment on Hacker News gave Freshdesk's founder the idea to build it.",
+    text: "Freshdesk's founder says a reader's comment on Hacker News helped start it.",
     source: "Freshworks",
     url: "https://www.freshworks.com/freshdesk/general/the-freshdesk-story-blog",
     year: 2018,
