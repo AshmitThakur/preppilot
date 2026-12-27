@@ -1,0 +1,60 @@
+"use client";
+
+import { useState } from "react";
+import { useReady } from "@/lib/ready";
+import { PracticeQuestion } from "./PracticeQuestion";
+
+/** The likely questions as a checklist: open one to practice it, tick it when your answer is ready. */
+export function Checklist({ briefId, questions }: { briefId: string | null; questions: string[] }) {
+  const { ready, setReady } = useReady(briefId, questions);
+  // Only a tick made just now is animated, not the ones loaded from last time.
+  const [justTicked, setJustTicked] = useState<number | null>(null);
+
+  return (
+    // Not a <Section>, because the rows use the full width.
+    <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 print:border-t print:border-rule">
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <h2 id="questions-title" className="headline text-2xl print:text-[11pt]">Likely questions</h2>
+        <p role="status" className="no-print font-mono text-sm">
+          {ready.length} of {questions.length} ready
+        </p>
+      </div>
+      <p className="no-print mt-1 text-muted">Open a question to practice it. Tick it when you have your answer.</p>
+
+      <ol className="mt-4 divide-y divide-rule overflow-hidden rounded-lg border border-rule bg-sheet print:mt-1 print:list-decimal print:divide-y-0 print:space-y-0.5 print:rounded-none print:border-0 print:pl-5 print:text-[9.5pt] print:leading-[1.3]">
+        {questions.map((question, i) => (
+          <li key={i} id={`q${i + 1}`} className="scroll-mt-6 sm:flex print:list-item">
+            <details className="group no-print min-w-0 flex-1">
+              <summary className="flex cursor-pointer list-none items-baseline gap-3 px-4 pt-4 pb-3 -outline-offset-4 sm:gap-4 sm:px-5 sm:py-5 [&::-webkit-details-marker]:hidden">
+                <span className="w-7 shrink-0 font-mono text-muted">{String(i + 1).padStart(2, "0")}</span>
+                <span className="flex-1 text-lg font-semibold leading-snug">{question}</span>
+                <span aria-hidden className="shrink-0 font-mono text-xl leading-none text-muted group-open:hidden">+</span>
+                <span aria-hidden className="hidden shrink-0 font-mono text-xl leading-none text-muted group-open:inline">−</span>
+              </summary>
+              <div className="px-4 pb-4 sm:pr-5 sm:pb-6 sm:pl-16">
+                <PracticeQuestion dossierId={briefId} index={i} question={question} />
+              </div>
+            </details>
+
+            <label className="no-print flex cursor-pointer items-center gap-2.5 px-4 pt-1 pb-4 pl-14 sm:shrink-0 sm:items-start sm:border-l sm:border-rule sm:py-5 sm:pr-5 sm:pl-5">
+              <input
+                type="checkbox"
+                aria-label={`Ready: ${question}`}
+                checked={ready.includes(i)}
+                onChange={(e) => {
+                  setReady(i, e.target.checked);
+                  setJustTicked(e.target.checked ? i : null);
+                }}
+                className={`tick ${justTicked === i ? "tick-now" : ""}`}
+              />
+              <span className="font-mono text-sm sm:mt-1">Ready</span>
+            </label>
+
+            {/* The PDF only needs the words. */}
+            <span className="hidden print:inline">{question}</span>
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}

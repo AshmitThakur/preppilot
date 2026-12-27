@@ -4,8 +4,10 @@ import { useState } from "react";
 import { post } from "@/lib/post";
 import type { Feedback } from "@/lib/schema";
 
-/** The "Practice" button on a question card: write an answer, get feedback on it. */
-export function PracticeQuestion({ dossierId, index, question }: { dossierId: string; index: number; question: string }) {
+type Props = { dossierId: string | null; index: number; question: string };
+
+/** Inside an opened question: write an answer, get feedback on it. */
+export function PracticeQuestion({ dossierId, index, question }: Props) {
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -29,12 +31,18 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
     }
   }
 
+  // The server reads the question from the saved brief, so practice only works on a saved one.
+  if (!dossierId) {
+    return <p className="text-muted">Practice works on briefs saved to your account. This one isn&apos;t saved.</p>;
+  }
+
   return (
-    <details className="no-print mt-3">
-      <summary className="btn-plain w-fit list-none text-sm [&::-webkit-details-marker]:hidden">Practice</summary>
-      <form onSubmit={submit} className="mt-3 space-y-2">
+    <>
+      <form onSubmit={submit} className="space-y-3">
+        <label htmlFor={`answer-${index}`} className="block font-semibold">Practice your answer</label>
         <textarea
-          aria-label={`Your answer to: ${question}`}
+          id={`answer-${index}`}
+          aria-label={`Practice your answer to: ${question}`}
           required
           minLength={20}
           maxLength={4000}
@@ -66,7 +74,7 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
           </p>
         </div>
       ) : null}
-    </details>
+    </>
   );
 }
 

@@ -2,7 +2,7 @@ import { formatDate } from "@/lib/date";
 import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
 import { BoardingPass } from "./BoardingPass";
-import { PracticeQuestion } from "./PracticeQuestion";
+import { Checklist } from "./Checklist";
 import { PrintButton } from "./PrintButton";
 import { ResumeMatch } from "./ResumeMatch";
 
@@ -84,28 +84,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
           <BeforeYouWalkIn dossier={dossier} showScore={false} />
 
-          {/* Not a <Section>, because the cards use the full width. */}
-          <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 print:border-t print:border-rule print:pt-2">
-            <h2 id="questions-title" className="headline text-2xl print:text-[11pt]">Likely questions</h2>
-            <ol className="mt-4 space-y-3 print:mt-1 print:list-decimal print:space-y-0.5 print:pl-5 print:text-[9.5pt] print:leading-[1.3]">
-              {dossier.questions.map((q, i) => (
-                <li
-                  key={i}
-                  id={`q${i + 1}`}
-                  className="scroll-mt-6 rounded-lg border border-rule bg-sheet p-4 sm:p-5 print:border-0 print:p-0"
-                >
-                  <div className="flex items-baseline gap-4 print:block">
-                    <span aria-hidden className="headline w-5 shrink-0 text-2xl print:hidden">{i + 1}</span>
-                    <div className="min-w-0 flex-1">
-                      <p className="text-lg font-semibold leading-snug print:text-[9.5pt] print:font-normal">{q}</p>
-                      {/* Practice needs a saved brief, because the server reads the question from it. */}
-                      {id ? <PracticeQuestion dossierId={id} index={i} question={q} /> : null}
-                    </div>
-                  </div>
-                </li>
-              ))}
-            </ol>
-          </section>
+          <Checklist briefId={id} questions={dossier.questions} />
 
           <Section id="role" title="The role">
             <p>{dossier.role}</p>

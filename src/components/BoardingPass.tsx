@@ -23,7 +23,7 @@ export function BoardingPass({ result, date }: { result: DossierResult; date: Da
       <div className="pass-stub flex shrink-0 flex-col bg-sheet sm:w-52">
         <p className="bg-mark px-5 py-2.5 font-mono text-sm text-on-mark">{match ? "Resume match" : "To prepare"}</p>
         <div className="flex flex-1 items-baseline gap-3 px-5 pt-4 pb-5 sm:flex-col sm:justify-between sm:pt-5 sm:pb-6">
-          <p className="text-ink">
+          <p className="shrink-0 text-ink">
             <span className="headline text-6xl text-ink sm:text-7xl">{match ? match.score : questions.length}</span>
             <span className="font-mono text-lg">{match ? "/10" : " questions"}</span>
           </p>

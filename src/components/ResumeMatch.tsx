@@ -29,12 +29,16 @@ export function ResumeMatch({ match }: { match: Match }) {
       </p>
       <ul className="space-y-3 print:space-y-0.5">
         {requirements.map((r, i) => (
-          <li key={i} className="print:break-inside-avoid">
-            <span className="font-semibold">
-              {STATUS_LABEL[r.status]}: {r.requirement}
+          <li key={i} className="border-t border-rule pt-3 sm:flex sm:gap-5 print:block print:break-inside-avoid print:border-0 print:pt-0">
+            <span className="block w-28 shrink-0 font-mono text-sm leading-7 text-muted print:inline print:font-sans print:text-[9.5pt] print:font-semibold print:leading-[1.3] print:text-ink">
+              {STATUS_LABEL[r.status]}
+              <span className="hidden print:inline">: </span>
             </span>
-            {r.proof ? <span className="block print:inline print:before:content-['._']">Best proof: “{r.proof}”</span> : null}
-            {r.gap ? <span className="block print:inline print:before:content-['._']">Gap: {r.gap}</span> : null}
+            <span className="block min-w-0 print:inline">
+              <span className="font-semibold">{r.requirement}</span>
+              {r.proof ? <span className="block print:inline print:before:content-['._']">Best proof: “{r.proof}”</span> : null}
+              {r.gap ? <span className="block print:inline print:before:content-['._']">Gap: {r.gap}</span> : null}
+            </span>
           </li>
         ))}
       </ul>
