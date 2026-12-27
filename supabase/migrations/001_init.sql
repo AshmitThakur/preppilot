@@ -15,7 +15,7 @@ create table if not exists public.runs (
   id uuid primary key default gen_random_uuid(),
   dossier_id uuid references public.dossiers (id) on delete cascade,
   user_id uuid not null default auth.uid() references auth.users (id) on delete cascade,
-  model text not null,               -- gemini | groq | template
+  model text not null,               -- which model answered, or 'template'
   attempts int not null,
   latency_ms int not null,
   fell_back boolean not null default false,

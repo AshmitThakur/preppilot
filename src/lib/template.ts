@@ -1,6 +1,24 @@
 import type { Dossier } from "./schema";
 import type { Source } from "./research";
 
+/** Web pages arrive as Markdown. Keep the words, drop the symbols. "C#" and "#1" are left alone. */
+function stripMarkdown(text: string): string {
+  return text
+    .replace(/!?\[([^\]]*)\]\([^)]*\)/g, "$1") // [text](link) -> text
+    .replace(/^\s*(?:[-+*]|>)\s+/gm, "") // list and quote markers
+    .replace(/(?<!\w)#+(?!\d)|\*+|`+|__+/g, "") // headings, bold, code
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Cut long text at a space, so it never ends in the middle of a word. */
+function shorten(text: string, max: number): string {
+  if (text.length <= max) return text;
+  const cut = text.slice(0, max);
+  const lastSpace = cut.lastIndexOf(" ");
+  return `${lastSpace > 0 ? cut.slice(0, lastSpace) : cut}...`;
+}
+
 /**
  * Last resort when every model fails: a plain brief built without AI,
  * from the research results and generic, still-useful questions.
@@ -18,12 +36,15 @@ export function templateDossier({
 
   return {
     company: {
-      summary: sources[0]?.snippet.slice(0, 300) || "Not found in research",
+      summary: shorten(stripMarkdown(sources[0]?.snippet ?? ""), 300) || "Not found in research",
       customers: "Not found in research",
       stage: "Not found in research",
     },
-    news: sources.slice(0, 3).map((s) => ({ headline: s.title, source: s.n })),
-    role: firstLines.slice(0, 500) || "See the job description.",
+    news: sources
+      .filter((s) => s.kind === "news")
+      .slice(0, 3)
+      .map((s) => ({ headline: s.title, source: s.n })),
+    role: shorten(firstLines, 500) || "See the job description.",
     questions: [
       `Why do you want to work at ${company}?`,
       "Walk me through a project you're proud of. What would you do differently now?",

@@ -1,23 +1,24 @@
 import type { z } from "zod";
 import { DossierSchema, toJsonSchema, type Dossier } from "./schema";
 import { buildPrompt, buildRetryPrompt } from "./prompt";
-import { MODELS, type Model } from "./models";
+import { MODELS } from "./models";
 import { templateDossier } from "./template";
 import type { Source } from "./research";
 
 const TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 3; // first try + 2 retries per model
+const BUSY_WAIT_MS = 2_000;
 
 /** How one trip through the fallback chain went. `model` is null when every model failed. */
 type ChainRun = {
-  model: Model["name"] | null;
+  model: string | null;
   attempts: number; // total model calls made, across all models
   latencyMs: number;
   fellBack: boolean; // true when the first model did not produce the answer
   errors: string[]; // what went wrong along the way, for the run log
 };
 
-export type RunInfo = Omit<ChainRun, "model"> & { model: Model["name"] | "template" };
+export type RunInfo = Omit<ChainRun, "model"> & { model: string }; // a model name, or "template"
 
 type Input = {
   company: string;
@@ -32,6 +33,11 @@ function errorMessage(err: unknown): string {
   return err.cause instanceof Error ? `${err.message}: ${err.cause.message}` : err.message;
 }
 
+/** 503 means the model is busy right now, which often clears up in a moment. */
+function isBusy(err: unknown): boolean {
+  return (err as { status?: number } | null)?.status === 503;
+}
+
 /** Strip ```json fences some models add, then parse. */
 function parseJson(raw: string): unknown {
   const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```$/, "").trim();
@@ -39,12 +45,13 @@ function parseJson(raw: string): unknown {
 }
 
 /**
- * The fallback chain: Gemini -> Groq. Asks for JSON that matches `schema`; `data` is null if
- * every model fails. Used for both the brief and the practice feedback.
+ * The fallback chain: Gemini Flash -> Gemini Flash-Lite -> Groq. Asks for JSON that matches
+ * `schema`; `data` is null if every model fails. Used for the brief and the practice feedback.
  *
  * If a model replies with bad JSON or the wrong shape, it gets up to 3 attempts, and the
  * problem goes into the next prompt. If the call itself fails (timeout, HTTP error, dropped
- * connection), there is no answer to correct, so skip straight to the next model.
+ * connection), there is no answer to correct, so skip straight to the next model. The one
+ * exception is a 503 (busy): wait 2 seconds and try that model once more first.
  */
 export async function askModels<T>(
   basePrompt: string,
@@ -64,6 +71,7 @@ export async function askModels<T>(
     }
 
     let prompt = basePrompt;
+    let waited = false;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       attempts++;
 
@@ -72,6 +80,11 @@ export async function askModels<T>(
         raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(TIMEOUT_MS));
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
+        if (isBusy(err) && !waited && attempt < MAX_ATTEMPTS) {
+          waited = true;
+          await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
+          continue; // busy, so give the same model one more chance
+        }
         break; // no reply, so go to the next model
       }
 
@@ -104,7 +117,7 @@ export async function askModels<T>(
   return { data: null, run: { model: null, attempts, latencyMs: Date.now() - started, fellBack: true, errors } };
 }
 
-/** Makes the brief: Gemini -> Groq -> template. */
+/** Makes the brief: the fallback chain, then the template if every model fails. */
 export async function generateDossier(input: Input): Promise<{ dossier: Dossier; run: RunInfo }> {
   const { data, run } = await askModels(buildPrompt(input), DossierSchema);
 

@@ -7,9 +7,15 @@ export const sampleResult: DossierResult = {
   createdAt: "2026-12-27T09:00:00Z",
   notes: [],
   sources: [
-    { n: 1, title: "About Acme Pay", url: "https://example.com/about", snippet: "" },
-    { n: 2, title: "Acme Pay opens an engineering office in Pune", url: "https://example.com/pune-office", snippet: "" },
-    { n: 3, title: "Acme Pay lets shops refund QR payments", url: "https://example.com/qr-refunds", snippet: "" },
+    { n: 1, title: "About Acme Pay", url: "https://example.com/about", snippet: "", kind: "overview" },
+    {
+      n: 2,
+      title: "Acme Pay opens an engineering office in Pune",
+      url: "https://example.com/pune-office",
+      snippet: "",
+      kind: "news",
+    },
+    { n: 3, title: "Acme Pay lets shops refund QR payments", url: "https://example.com/qr-refunds", snippet: "", kind: "news" },
   ],
   dossier: {
     company: {

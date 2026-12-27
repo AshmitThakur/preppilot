@@ -26,15 +26,15 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
                                          ^                       |
                                          |  invalid / error      | valid
                                     Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
-                         (retry x2, then Groq, then a template)
+              (retry x2, then Flash-Lite, then Groq, then a template)
 ```
 
 | Step | File | What it does |
 | --- | --- | --- |
-| Research | `src/lib/research.ts` | Two Tavily searches (overview + news), merged into numbered sources |
+| Research | `src/lib/research.ts` | Two Tavily searches (overview + news), merged into numbered sources, each marked overview or news |
 | Prompt | `src/lib/prompt.ts` | Gives the model only the research, the job description and the resume, plus the JSON Schema |
-| Models | `src/lib/models.ts` | Gemini (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
-| Fallback chain | `src/lib/generate.ts` | Up to 3 attempts per model, errors fed back into the retry prompt; outages skip to the next model |
+| Models | `src/lib/models.ts` | Two Gemini models on one key (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
+| Fallback chain | `src/lib/generate.ts` | Up to 3 attempts per model, errors fed back into the retry prompt; a busy model (503) gets one more try after 2 seconds; other outages skip to the next model |
 | Validation | `src/lib/schema.ts` | Zod schema for the whole dossier; also exported as JSON Schema for the model |
 | Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
@@ -43,9 +43,9 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Design decisions
 
-- **Gemini first, Groq second, a template last.** Free tiers rate-limit, and a demo that crashes on a 429 looks broken. The user always gets a brief.
+- **Gemini 3.8 Flash, then Gemini 3.5 Flash-Lite, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
-- **Outages vs bad answers.** A timeout or HTTP error moves straight to the next model; a malformed answer is retried on the same model.
+- **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 

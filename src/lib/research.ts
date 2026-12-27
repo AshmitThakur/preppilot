@@ -2,7 +2,13 @@
  * Web research step: asks Tavily for recent news and a company overview.
  * Returns numbered sources so the AI can cite them as [1], [2], ...
  */
-export type Source = { n: number; title: string; url: string; snippet: string };
+export type Source = {
+  n: number;
+  title: string;
+  url: string;
+  snippet: string;
+  kind: "overview" | "news"; // which search found it
+};
 
 type TavilyResult = { title: string; url: string; content: string };
 
@@ -30,6 +36,9 @@ export async function research(company: string): Promise<{ sources: Source[]; ok
       tavilySearch(`${company} latest news`, "news"),
     ]);
 
+    // A page found by both searches counts as news.
+    const newsUrls = new Set(news.map((r) => r.url));
+
     // Merge, drop duplicate URLs, keep it short so the prompt stays small.
     const seen = new Set<string>();
     const merged = [...overview, ...news].filter((r) => {
@@ -38,11 +47,12 @@ export async function research(company: string): Promise<{ sources: Source[]; ok
       return true;
     });
 
-    const sources = merged.slice(0, 8).map((r, i) => ({
+    const sources = merged.slice(0, 8).map((r, i): Source => ({
       n: i + 1,
       title: r.title,
       url: r.url,
       snippet: r.content.slice(0, 600),
+      kind: newsUrls.has(r.url) ? "news" : "overview",
     }));
     return { sources, ok: sources.length > 0 };
   } catch (err) {

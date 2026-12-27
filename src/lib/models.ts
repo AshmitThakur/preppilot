@@ -2,18 +2,19 @@ import { GoogleGenAI } from "@google/genai";
 
 /** A model that takes a prompt and returns raw text (expected to be JSON). */
 export type Model = {
-  name: "gemini" | "groq";
+  name: string; // saved in the run log
   available: () => boolean;
   generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
 };
 
-export const gemini: Model = {
-  name: "gemini",
+/** Both Gemini models use the same key, so only the model name differs. */
+const gemini = (name: string): Model => ({
+  name,
   available: () => Boolean(process.env.GEMINI_API_KEY),
   async generate(prompt, jsonSchema, signal) {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const res = await ai.models.generateContent({
-      model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
+      model: name,
       contents: prompt,
       config: {
         responseMimeType: "application/json",
@@ -24,7 +25,7 @@ export const gemini: Model = {
     });
     return res.text ?? "";
   },
-};
+});
 
 export const groq: Model = {
   name: "groq",
@@ -46,14 +47,25 @@ export const groq: Model = {
       }),
       signal,
     });
-    if (!res.ok) throw new OutageError(`Groq ${res.status}`);
+    if (!res.ok) throw new OutageError(`Groq ${res.status}`, res.status);
     const data = (await res.json()) as { choices?: { message?: { content?: string } }[] };
     return data.choices?.[0]?.message?.content ?? "";
   },
 };
 
 /** The order the fallback chain tries models in. */
-export const MODELS: Model[] = [gemini, groq];
+export const MODELS: Model[] = [
+  gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash"),
+  gemini("gemini-3.5-flash-lite"),
+  groq,
+];
 
-/** Thrown when a provider is down or rate-limited: retrying it won't help, move to the next model. */
-export class OutageError extends Error {}
+/** Thrown when Groq answers with an HTTP error. Gemini's own errors carry a `status` too. */
+export class OutageError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+  ) {
+    super(message);
+  }
+}
