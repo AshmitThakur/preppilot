@@ -16,6 +16,13 @@ function LinkError() {
   );
 }
 
+function explain(error: unknown) {
+  const { status, name } = (error ?? {}) as { status?: number; name?: string };
+  if (status === 429) return "Too many sign-in emails were sent. Wait an hour, then try again.";
+  if (name === "AuthRetryableFetchError") return "Couldn't reach the sign-in service. Check your internet and try again.";
+  return "Couldn't send the link. Check the email address and try again.";
+}
+
 export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
@@ -24,16 +31,17 @@ export default function LoginPage() {
   async function sendLink(e: React.FormEvent) {
     e.preventDefault();
     setStatus("sending");
-    const supabase = createClient();
-    const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
-    });
-    if (error) {
-      setStatus("error");
-      setMessage(error.message);
-    } else {
+    try {
+      const { error } = await createClient().auth.signInWithOtp({
+        email,
+        options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+      });
+      if (error) throw error;
       setStatus("sent");
+    } catch (error) {
+      console.error("sign-in failed:", error);
+      setStatus("error");
+      setMessage(explain(error));
     }
   }
 
@@ -75,7 +83,7 @@ export default function LoginPage() {
             >
               {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
             </button>
-            {status === "error" ? <p className="text-sm text-warn">{message}</p> : null}
+            {status === "error" ? <p role="alert" className="text-sm text-warn">{message}</p> : null}
           </form>
         )}
 
