@@ -3,6 +3,8 @@
 Checked on 27 December 2026, worst problems first. Everything was tested on a local build with a fake
 database and a fake AI, so nothing here has been confirmed against the live Supabase project.
 
+All 18 problems are fixed, one commit each, and the same checks were run again afterwards.
+
 **Clean:** `npm audit` found no known vulnerabilities, and no keys were found in git history.
 
 ## High
@@ -46,4 +48,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 - **Practice prompts.** A technical user could save a made-up brief straight to their own account, then practise on
   it to send the AI their own text. Limit 1 caps how often. Stopping it fully means only the server may save briefs.
 - **New accounts.** The usage limit is per account, so someone with many email addresses gets many limits.
+- **The limit is strict about bursts.** If someone sends many requests at the same instant, most are refused even when
+  they have some left. Making briefs one at a time works as expected.
+- **Supabase outages.** If Supabase is down, signed-in people are sent to the login page instead of seeing an error.
 - **Row-level security.** The rules in `001_init.sql` look right, but test them with two real accounts before launch.

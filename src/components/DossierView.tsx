@@ -137,7 +137,7 @@ export function DossierView({ result }: { result: DossierResult }) {
               {sources.map((s) => (
                 <li key={s.n}>
                   [{s.n}]{" "}
-                  <a href={s.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                  <a href={s.url} target="_blank" rel="noreferrer" className="inline-block py-0.5 underline-offset-2 hover:underline print:py-0">
                     {s.title}
                   </a>
                 </li>
