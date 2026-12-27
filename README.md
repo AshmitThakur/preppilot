@@ -15,6 +15,8 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 5. Resume match: a score out of 10, strengths and gaps
 6. Questions to ask the interviewer
 
+You can also practise: write an answer to any likely question and get feedback on it.
+
 Briefs are saved to your history and download as a PDF.
 
 ## How it works
@@ -37,6 +39,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
+| Practice | `src/app/api/practice/route.ts` | Reads the question from the saved brief and gives feedback through the same fallback chain |
 
 ## Design decisions
 

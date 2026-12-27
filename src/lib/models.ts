@@ -1,24 +1,23 @@
 import { GoogleGenAI } from "@google/genai";
-import { dossierJsonSchema } from "./schema";
 
 /** A model that takes a prompt and returns raw text (expected to be JSON). */
 export type Model = {
   name: "gemini" | "groq";
   available: () => boolean;
-  generate: (prompt: string, signal: AbortSignal) => Promise<string>;
+  generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
 };
 
 export const gemini: Model = {
   name: "gemini",
   available: () => Boolean(process.env.GEMINI_API_KEY),
-  async generate(prompt, signal) {
+  async generate(prompt, jsonSchema, signal) {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const res = await ai.models.generateContent({
       model: process.env.GEMINI_MODEL || "gemini-3.8-flash",
       contents: prompt,
       config: {
         responseMimeType: "application/json",
-        responseJsonSchema: dossierJsonSchema,
+        responseJsonSchema: jsonSchema,
         temperature: 0.4,
         abortSignal: signal,
       },
@@ -30,7 +29,8 @@ export const gemini: Model = {
 export const groq: Model = {
   name: "groq",
   available: () => Boolean(process.env.GROQ_API_KEY),
-  async generate(prompt, signal) {
+  async generate(prompt, _jsonSchema, signal) {
+    // The prompt already contains the JSON Schema, so it isn't sent separately here.
     // Groq speaks the OpenAI chat-completions format, so plain fetch is enough.
     const res = await fetch("https://api.groq.com/openai/v1/chat/completions", {
       method: "POST",

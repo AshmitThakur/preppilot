@@ -1,4 +1,5 @@
 import type { DossierResult } from "@/lib/types";
+import { PracticeQuestion } from "./PracticeQuestion";
 import { PrintButton } from "./PrintButton";
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
@@ -13,7 +14,7 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 }
 
 export function DossierView({ result }: { result: DossierResult }) {
-  const { company, dossier, sources, notes, run, createdAt } = result;
+  const { id, company, dossier, sources, notes, run, createdAt } = result;
   const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
   const date = createdAt ? new Date(createdAt) : new Date();
 
@@ -79,8 +80,12 @@ export function DossierView({ result }: { result: DossierResult }) {
 
         <Section title="Likely questions">
           <ol className="list-decimal space-y-1 pl-5">
-            {dossier.questions.map((q) => (
-              <li key={q}>{q}</li>
+            {dossier.questions.map((q, i) => (
+              <li key={q}>
+                {q}
+                {/* Practice needs a saved brief, because the server reads the question from it. */}
+                {id ? <PracticeQuestion dossierId={id} index={i} question={q} /> : null}
+              </li>
             ))}
           </ol>
         </Section>

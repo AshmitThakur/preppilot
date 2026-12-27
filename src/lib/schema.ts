@@ -33,10 +33,21 @@ export const DossierSchema = z.object({
 
 export type Dossier = z.infer<typeof DossierSchema>;
 
-/** JSON Schema version, sent to the model so it knows the exact shape to return. */
-const jsonSchema: Record<string, unknown> = { ...z.toJSONSchema(DossierSchema) };
-delete jsonSchema.$schema; // models don't need the "$schema" URL
-export const dossierJsonSchema = jsonSchema;
+/** The feedback on one practice answer. */
+export const FeedbackSchema = z.object({
+  good: z.array(z.string().min(1)).max(3).describe("What the answer did well. Empty if nothing"),
+  missing: z.array(z.string().min(1)).max(3).describe("What a strong answer would add or fix. Empty if nothing"),
+  tip: z.string().min(1).describe("The one change that would help most, in one sentence"),
+});
+
+export type Feedback = z.infer<typeof FeedbackSchema>;
+
+/** JSON Schema version of a Zod schema, sent to the model so it knows the exact shape to return. */
+export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
+  const jsonSchema: Record<string, unknown> = { ...z.toJSONSchema(schema) };
+  delete jsonSchema.$schema; // models don't need the "$schema" URL
+  return jsonSchema;
+}
 
 /** What the browser sends to /api/dossier. */
 export const DossierRequestSchema = z.object({
@@ -46,4 +57,11 @@ export const DossierRequestSchema = z.object({
     .trim()
     .min(80, "Paste at least a few lines of the job description.")
     .max(20000),
+});
+
+/** What the browser sends to /api/practice. The question itself is read from the saved brief. */
+export const PracticeRequestSchema = z.object({
+  dossierId: z.uuid(),
+  questionIndex: z.number().int().min(0),
+  answer: z.string().trim().min(20, "Write at least a sentence or two.").max(4000, "Keep it under 4,000 characters."),
 });

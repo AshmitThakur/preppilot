@@ -1,19 +1,23 @@
-import { DossierSchema, type Dossier } from "./schema";
+import type { z } from "zod";
+import { DossierSchema, toJsonSchema, type Dossier } from "./schema";
 import { buildPrompt, buildRetryPrompt } from "./prompt";
-import { MODELS } from "./models";
+import { MODELS, type Model } from "./models";
 import { templateDossier } from "./template";
 import type { Source } from "./research";
 
 const TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 3; // first try + 2 retries per model
 
-export type RunInfo = {
-  model: "gemini" | "groq" | "template";
+/** How one trip through the fallback chain went. `model` is null when every model failed. */
+type ChainRun = {
+  model: Model["name"] | null;
   attempts: number; // total model calls made, across all models
   latencyMs: number;
   fellBack: boolean; // true when the first model did not produce the answer
   errors: string[]; // what went wrong along the way, for the run log
 };
+
+export type RunInfo = Omit<ChainRun, "model"> & { model: Model["name"] | "template" };
 
 type Input = {
   company: string;
@@ -35,14 +39,19 @@ function parseJson(raw: string): unknown {
 }
 
 /**
- * The fallback chain: Gemini -> Groq -> template.
+ * The fallback chain: Gemini -> Groq. Asks for JSON that matches `schema`; `data` is null if
+ * every model fails. Used for both the brief and the practice feedback.
+ *
  * If a model replies with bad JSON or the wrong shape, it gets up to 3 attempts, and the
  * problem goes into the next prompt. If the call itself fails (timeout, HTTP error, dropped
  * connection), there is no answer to correct, so skip straight to the next model.
  */
-export async function generateDossier(input: Input): Promise<{ dossier: Dossier; run: RunInfo }> {
+export async function askModels<T>(
+  basePrompt: string,
+  schema: z.ZodType<T>,
+): Promise<{ data: T | null; run: ChainRun }> {
   const started = Date.now();
-  const basePrompt = buildPrompt(input);
+  const jsonSchema = toJsonSchema(schema);
   const errors: string[] = [];
   let attempts = 0;
   let firstModel = true;
@@ -60,7 +69,7 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
 
       let raw: string;
       try {
-        raw = await model.generate(prompt, AbortSignal.timeout(TIMEOUT_MS));
+        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(TIMEOUT_MS));
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
         break; // no reply, so go to the next model
@@ -75,12 +84,10 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
         continue; // it replied, so ask the same model again
       }
 
-      const parsed = DossierSchema.safeParse(json);
+      const parsed = schema.safeParse(json);
       if (parsed.success) {
-        // Without a resume there is nothing to match against, whatever the model said.
-        const dossier = input.resumeText ? parsed.data : { ...parsed.data, match: null };
         return {
-          dossier,
+          data: parsed.data,
           run: { model: model.name, attempts, latencyMs: Date.now() - started, fellBack: !firstModel, errors },
         };
       }
@@ -94,9 +101,17 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
     firstModel = false;
   }
 
+  return { data: null, run: { model: null, attempts, latencyMs: Date.now() - started, fellBack: true, errors } };
+}
+
+/** Makes the brief: Gemini -> Groq -> template. */
+export async function generateDossier(input: Input): Promise<{ dossier: Dossier; run: RunInfo }> {
+  const { data, run } = await askModels(buildPrompt(input), DossierSchema);
+
   // Every model failed: a basic brief built from the research alone, so the user still gets something.
-  return {
-    dossier: templateDossier(input),
-    run: { model: "template", attempts, latencyMs: Date.now() - started, fellBack: true, errors },
-  };
+  if (!data) return { dossier: templateDossier(input), run: { ...run, model: "template" } };
+
+  // Without a resume there is nothing to match against, whatever the model said.
+  const dossier = input.resumeText ? data : { ...data, match: null };
+  return { dossier, run: { ...run, model: run.model ?? "template" } };
 }
