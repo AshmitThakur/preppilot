@@ -155,7 +155,7 @@ mark {
   .print-body > * {
     flex: none;
     margin: 0 !important;
-    padding-top: 2.5mm;
+    padding-block: 2mm 1.5mm;
   }
   /*
    * The sources only get the space left at the bottom of page one. When the list is too tall for it,
