@@ -4,9 +4,13 @@ import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 export type Model = {
   name: string; // saved in the run log
   timeoutMs: number; // how long to wait for an answer before trying the next model
+  hears: boolean; // can listen to a recording
   available: () => boolean;
-  generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
+  generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal, audio?: Audio) => Promise<string>;
 };
+
+/** A recording, as base64 text. */
+export type Audio = { mimeType: string; data: string };
 
 // The Flash-Lite models usually answer in a few seconds, so if one takes longer than this, something is wrong.
 const FAST_TIMEOUT_MS = 15_000;
@@ -17,12 +21,13 @@ const BACKUP_TIMEOUT_MS = 30_000;
 const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel): Model => ({
   name,
   timeoutMs,
+  hears: true,
   available: () => Boolean(process.env.GEMINI_API_KEY),
-  async generate(prompt, jsonSchema, signal) {
+  async generate(prompt, jsonSchema, signal, audio) {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
     const res = await ai.models.generateContent({
       model: name,
-      contents: prompt,
+      contents: audio ? [{ role: "user", parts: [{ inlineData: audio }, { text: prompt }] }] : prompt,
       config: {
         responseMimeType: "application/json",
         responseJsonSchema: jsonSchema,
@@ -37,6 +42,7 @@ const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel):
 export const groq: Model = {
   name: "groq",
   timeoutMs: BACKUP_TIMEOUT_MS,
+  hears: false,
   available: () => Boolean(process.env.GROQ_API_KEY),
   async generate(prompt, _jsonSchema, signal) {
     // The prompt already contains the JSON Schema, so it isn't sent separately here.

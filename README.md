@@ -15,7 +15,7 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 5. Resume match: a score out of 10, with your best proof or the gap for each main requirement
 6. Questions to ask the interviewer
 
-You can also practise: write an answer to any likely question and get feedback on it.
+You can also practise: type an answer to any likely question, or say it aloud and correct the transcript. Then get feedback on it, or have it pushed back on: two tough follow-ups about things you really said, read aloud by the browser, and a scorecard that quotes you.
 
 Each brief can have an interview date. History then works as a tracker: upcoming interviews first, with a countdown, how many questions you've ticked, and a status. "Add to calendar" downloads a calendar file with reminders one day and one hour before, and "Check for updates" looks for news that came out after the brief was made.
 
@@ -46,6 +46,8 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
 | Practice | `src/app/api/practice/route.ts` | Reads the question from the saved brief and gives feedback through the same fallback chain |
+| Voice | `src/lib/recorder.ts`, `src/app/api/transcribe/route.ts` | Records up to 2 minutes and asks Gemini to write it down. The recording is never saved |
+| Pushback | `src/lib/pushback.ts`, `src/app/api/pushback/route.ts` | Two follow-ups, then a scorecard. Code checks that every quote is something the person really said |
 | Checklist | `src/lib/ready.ts` | Saves which questions are ticked "Ready" to the account, and keeps them in the browser until that has worked |
 | Interview date | `src/lib/interview.ts`, `src/app/api/plan/route.ts` | Date, countdown and status. All dates are Indian time |
 | Calendar file | `src/lib/calendar.ts` | Writes the `.ics` file with its two reminders |
@@ -63,7 +65,9 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 - **The PDF is one A4 page.** It is a real file with text you can copy, made in the browser with `@react-pdf/renderer`, which loads only on the first click. If a brief doesn't fit, sources the news doesn't cite go first, then all sources, then the text drops from 9.5pt to 9pt. An unusually long brief gets a second page. Briefs in scripts the PDF fonts don't have open the print window instead.
-- **A usage limit.** Each person gets 10 briefs, 30 practice checks and 10 news updates an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
+- **The scorecard can't coach anyone to lie.** Early versions said things like "say you measured it with Google Analytics" to someone who hadn't. Now the fix may only use what the person already said, or shrink a claim to what they can back up. That is a rule in the prompt, so unlike the quotes, code can't guarantee it.
+- **Recordings aren't kept.** A recording goes from the browser to our server to Gemini and is never written down by us. On Gemini's free tier, Google may use what it receives to improve its products, and people there may review it. The app says so next to the button. Paid Gemini keys don't have that rule. The browser may only use the microphone on our own site, and the recording stops if the question is closed.
+- **A usage limit.** Each person gets 10 briefs, 30 practice checks, 40 recordings, 30 pushback requests (10 full practices) and 10 news updates an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
 
 ## How good is it?
 
@@ -79,7 +83,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the choice of news, interview dates, the calendar file, the schemas, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, interview dates, the calendar file, the schemas, the pushback quotes, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 
@@ -88,4 +92,3 @@ Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS
 ## What I'd do next
 
 - Show real progress from the server instead of a seconds counter
-- A voice mock interviewer that uses the brief as context

@@ -3,7 +3,7 @@ import { briefSchema, toJsonSchema, type Dossier } from "./schema";
 import { comesFrom, scoreMatch } from "./match";
 import { buildPrompt, buildRetryPrompt } from "./prompt";
 import { askedByCandidate } from "./questions";
-import { MODELS } from "./models";
+import { MODELS, type Audio } from "./models";
 import { templateDossier } from "./template";
 import type { Source } from "./research";
 
@@ -50,7 +50,7 @@ function parseJson(raw: string): unknown {
 
 /**
  * The fallback chain: two Gemini Flash-Lites -> Gemini Flash -> Groq. Asks for JSON that matches
- * `schema`; `data` is null if every model fails. Used for the brief and the practice feedback.
+ * `schema`; `data` is null if every model fails. Used for the brief, all practice and transcripts.
  *
  * If a model replies with bad JSON or the wrong shape, it gets up to 3 attempts, and the
  * problem goes into the next prompt. If the call itself fails (timeout, HTTP error, dropped
@@ -61,6 +61,7 @@ function parseJson(raw: string): unknown {
 export async function askModels<T>(
   basePrompt: string,
   schema: z.ZodType<T>,
+  audio?: Audio, // a recording to listen to
 ): Promise<{ data: T | null; run: ChainRun }> {
   const started = Date.now();
   const deadline = started + TOTAL_MS;
@@ -70,6 +71,7 @@ export async function askModels<T>(
   let firstModel = true;
 
   for (const model of MODELS) {
+    if (audio && !model.hears) continue;
     if (!model.available()) {
       errors.push(`${model.name}: no API key`);
       firstModel = false;
@@ -88,7 +90,7 @@ export async function askModels<T>(
 
       let raw: string;
       try {
-        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(model.timeoutMs, timeLeft)));
+        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(model.timeoutMs, timeLeft)), audio);
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
         if (isBusy(err) && !waited && attempt < MAX_ATTEMPTS) {

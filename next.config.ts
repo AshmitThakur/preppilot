@@ -6,7 +6,8 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" }, // the same rule, for older browsers
   { key: "X-Content-Type-Options", value: "nosniff" },
   { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-  { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+  // Only our own pages may ask for the microphone (to practise aloud), and the browser still asks the person first.
+  { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
 ];
 
 const nextConfig: NextConfig = {

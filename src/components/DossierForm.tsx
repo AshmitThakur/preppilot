@@ -121,7 +121,7 @@ export function DossierForm() {
           <ResumeBox file={resume} onChange={setResume} />
           <p className="mt-3 text-sm text-muted">
             Your job description and resume go to an AI service (Google or Groq) to write the brief. Google may use them
-            to improve its products. We save the brief and job description, but not the resume.
+            to improve its products, and people there may read them. We save the brief and job description, but not the resume.
           </p>
         </div>
 

@@ -33,6 +33,16 @@ describe("models", () => {
     expect((await loadModels()).map((m) => m.timeoutMs)).toEqual([15_000, 15_000, 30_000, 30_000]);
   });
 
+  it("sends a recording next to the prompt, and never to Groq", async () => {
+    const [lite, , , groq] = await loadModels();
+    const audio = { mimeType: "audio/webm", data: "AAAA" };
+    await lite.generate("Write it down", {}, AbortSignal.timeout(1000), audio);
+    expect(generateContent.mock.calls[0][0]).toMatchObject({
+      contents: [{ role: "user", parts: [{ inlineData: audio }, { text: "Write it down" }] }],
+    });
+    expect(groq.hears).toBe(false);
+  });
+
   it("asks Flash to think less, and leaves Flash-Lite on its default", async () => {
     const [lite, , flash] = await loadModels();
     await flash.generate("prompt", {}, AbortSignal.timeout(1000));

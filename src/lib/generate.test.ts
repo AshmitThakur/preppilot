@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { generateDossier } from "./generate";
+import { z } from "zod";
+import { askModels, generateDossier } from "./generate";
 import { MODELS, type Model } from "./models";
 import { sampleResult } from "./sample";
 import { aiBrief, aiBriefNoResume, jobDescription, resumeText } from "./test-brief";
@@ -23,7 +24,7 @@ function fakeModel(name: string, ...replies: (string | Error)[]) {
     if (reply instanceof Error) throw reply;
     return reply;
   });
-  return { name, timeoutMs: 30_000, available: () => true, generate };
+  return { name, timeoutMs: 30_000, hears: true, available: () => true, generate };
 }
 
 function use(...models: Model[]) {
@@ -179,5 +180,19 @@ describe("fallback chain", () => {
   it("has no resume match when there was no resume", async () => {
     use(fakeModel("a", JSON.stringify({ ...aiBriefNoResume, requirements: aiBrief.requirements })));
     expect((await run({ resumeText: null })).dossier.match).toBeNull();
+  });
+});
+
+describe("a recording", () => {
+  it("only goes to models that can listen", async () => {
+    const deaf = { ...fakeModel("deaf", '{"transcript":"wrong"}'), hears: false };
+    const listens = fakeModel("listens", '{"transcript":"I built it"}');
+    use(deaf, listens);
+    const audio = { mimeType: "audio/webm", data: "AAAA" };
+    const { data, run: info } = await askModels("Write it down", z.object({ transcript: z.string() }), audio);
+    expect(data).toEqual({ transcript: "I built it" });
+    expect(deaf.generate).not.toHaveBeenCalled();
+    expect(listens.generate.mock.calls[0][3]).toBe(audio);
+    expect(info.errors).toEqual([]);
   });
 });
