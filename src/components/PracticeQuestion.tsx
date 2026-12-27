@@ -76,8 +76,8 @@ function Points({ title, items }: { title: string; items: string[] }) {
     <div>
       <p className="font-medium">{title}</p>
       <ul className="list-disc space-y-1 pl-5">
-        {items.map((item) => (
-          <li key={item}>{item}</li>
+        {items.map((item, i) => (
+          <li key={i}>{item}</li>
         ))}
       </ul>
     </div>

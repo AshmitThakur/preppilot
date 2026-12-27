@@ -56,7 +56,7 @@ export function templateDossier({
     askThem: [
       "What would success look like for this role in the first month?",
       "What is the team working on right now that I'd be part of?",
-      "How do you give interns feedback?",
+      "How do you give feedback to someone new on the team?",
     ],
   };
 }

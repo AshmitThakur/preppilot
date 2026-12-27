@@ -19,7 +19,6 @@ const gemini = (name: string): Model => ({
       config: {
         responseMimeType: "application/json",
         responseJsonSchema: jsonSchema,
-        temperature: 0.4,
         abortSignal: signal,
       },
     });

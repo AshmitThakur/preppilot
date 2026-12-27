@@ -56,10 +56,10 @@ export function DossierView({ result }: { result: DossierResult }) {
         <Section title="Recent news">
           {dossier.news.length ? (
             <ul className="list-disc space-y-1 pl-5">
-              {dossier.news.map((item) => {
+              {dossier.news.map((item, i) => {
                 const src = sourceByNumber.get(item.source);
                 return (
-                  <li key={item.headline}>
+                  <li key={i}>
                     {item.headline}{" "}
                     {src ? (
                       <a href={src.url} target="_blank" rel="noreferrer" className="text-accent">
@@ -82,7 +82,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         <Section title="Likely questions">
           <ol className="list-decimal space-y-1 pl-5">
             {dossier.questions.map((q, i) => (
-              <li key={q}>
+              <li key={i}>
                 {q}
                 {/* Practice needs a saved brief, because the server reads the question from it. */}
                 {id ? <PracticeQuestion dossierId={id} index={i} question={q} /> : null}
@@ -102,16 +102,16 @@ export function DossierView({ result }: { result: DossierResult }) {
                 <div>
                   <p className="font-medium">Strengths</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
-                    {dossier.match.strengths.map((s) => (
-                      <li key={s}>{s}</li>
+                    {dossier.match.strengths.map((s, i) => (
+                      <li key={i}>{s}</li>
                     ))}
                   </ul>
                 </div>
                 <div>
                   <p className="font-medium">Gaps</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
-                    {dossier.match.gaps.map((g) => (
-                      <li key={g}>{g}</li>
+                    {dossier.match.gaps.map((g, i) => (
+                      <li key={i}>{g}</li>
                     ))}
                   </ul>
                 </div>
@@ -124,8 +124,8 @@ export function DossierView({ result }: { result: DossierResult }) {
 
         <Section title="Questions to ask them">
           <ul className="list-disc space-y-1 pl-5">
-            {dossier.askThem.map((q) => (
-              <li key={q}>{q}</li>
+            {dossier.askThem.map((q, i) => (
+              <li key={i}>{q}</li>
             ))}
           </ul>
         </Section>
