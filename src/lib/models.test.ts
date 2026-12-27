@@ -20,16 +20,21 @@ beforeEach(() => {
 });
 
 describe("models", () => {
-  it("are tried in this order: Flash-Lite, Flash, then Groq", async () => {
-    expect((await loadModels()).map((m) => m.name)).toEqual(["gemini-3.5-flash-lite", "gemini-3.8-flash", "groq"]);
+  it("are tried in this order: both Flash-Lites, Flash, then Groq", async () => {
+    expect((await loadModels()).map((m) => m.name)).toEqual([
+      "gemini-3.5-flash-lite",
+      "gemini-3.1-flash-lite",
+      "gemini-3.8-flash",
+      "groq",
+    ]);
   });
 
-  it("gives the first model 15 seconds and the backups 30", async () => {
-    expect((await loadModels()).map((m) => m.timeoutMs)).toEqual([15_000, 30_000, 30_000]);
+  it("gives the Flash-Lites 15 seconds and the others 30", async () => {
+    expect((await loadModels()).map((m) => m.timeoutMs)).toEqual([15_000, 15_000, 30_000, 30_000]);
   });
 
   it("asks Flash to think less, and leaves Flash-Lite on its default", async () => {
-    const [lite, flash] = await loadModels();
+    const [lite, , flash] = await loadModels();
     await flash.generate("prompt", {}, AbortSignal.timeout(1000));
     await lite.generate("prompt", {}, AbortSignal.timeout(1000));
     expect(generateContent.mock.calls[0][0]).toMatchObject({

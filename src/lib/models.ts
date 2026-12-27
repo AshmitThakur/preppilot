@@ -8,12 +8,12 @@ export type Model = {
   generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
 };
 
-// The first model usually answers in a few seconds, so if it takes longer than this, something is wrong.
-const FIRST_TIMEOUT_MS = 15_000;
-// The backups are slower, and there is less left to fall back on, so they get more time.
+// The Flash-Lite models usually answer in a few seconds, so if one takes longer than this, something is wrong.
+const FAST_TIMEOUT_MS = 15_000;
+// The others are slower, and there is less left to fall back on, so they get more time.
 const BACKUP_TIMEOUT_MS = 30_000;
 
-/** Both Gemini models use the same key. Without a thinking level, Google picks the model's default. */
+/** All Gemini models use the same key. Without a thinking level, Google picks the model's default. */
 const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel): Model => ({
   name,
   timeoutMs,
@@ -63,11 +63,14 @@ export const groq: Model = {
 
 /**
  * The order the fallback chain tries models in. Flash-Lite is first because it is fast: gemini-3.8-flash kept
- * running out of time on real briefs.
+ * running out of time on real briefs, and the free tier only allows it 20 requests a day.
+ * The older Flash-Lite is just as fast and has its own allowance, so it steps in when the first one is busy.
+ * Google may retire it from 7 May 2027. After that, take it out or put its replacement here.
  * Low is the least thinking gemini-3.8-flash allows (its default is medium). Flash-Lite already defaults to minimal.
  */
 export const MODELS: Model[] = [
-  gemini("gemini-3.5-flash-lite", FIRST_TIMEOUT_MS),
+  gemini("gemini-3.5-flash-lite", FAST_TIMEOUT_MS),
+  gemini("gemini-3.1-flash-lite", FAST_TIMEOUT_MS),
   gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash", BACKUP_TIMEOUT_MS, ThinkingLevel.LOW),
   groq,
 ];

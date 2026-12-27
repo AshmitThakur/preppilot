@@ -49,7 +49,7 @@ function parseJson(raw: string): unknown {
 }
 
 /**
- * The fallback chain: Gemini Flash-Lite -> Gemini Flash -> Groq. Asks for JSON that matches
+ * The fallback chain: two Gemini Flash-Lites -> Gemini Flash -> Groq. Asks for JSON that matches
  * `schema`; `data` is null if every model fails. Used for the brief and the practice feedback.
  *
  * If a model replies with bad JSON or the wrong shape, it gets up to 3 attempts, and the

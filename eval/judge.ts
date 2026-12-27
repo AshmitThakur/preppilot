@@ -12,7 +12,7 @@ import { JOBS } from "./jobs";
 import { backed } from "./measure";
 
 /** Not the model that writes most briefs, so it isn't marking its own work. */
-const JUDGE = process.env.JUDGE_MODEL || "gemini-3.8-flash";
+const JUDGE = process.env.JUDGE_MODEL || "gemini-3.6-flash";
 const PAUSE_MS = 13_000;
 const JOBS_PER_CALL = 5;
 
