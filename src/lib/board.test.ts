@@ -3,8 +3,9 @@ import { PHONE_COLUMNS, rowsNeeded, shuffle, toLetters, toLines, WIDE_COLUMNS } 
 import { FACTS } from "./facts";
 
 describe("the facts", () => {
-  it("are 40 different ones, with some of every kind", () => {
-    expect(new Set(FACTS.map((fact) => fact.text)).size).toBe(40);
+  it("are all different, with at least 40, and some of every kind", () => {
+    expect(FACTS.length).toBeGreaterThanOrEqual(40);
+    expect(new Set(FACTS.map((fact) => fact.text)).size).toBe(FACTS.length);
     for (const kind of ["Startup story", "Job market", "Interview tip", "Odd fact"]) {
       expect(FACTS.filter((fact) => fact.kind === kind).length).toBeGreaterThanOrEqual(8);
     }
@@ -32,7 +33,7 @@ describe("the board", () => {
 
   it("shuffles without losing or repeating a fact", () => {
     const shuffled = shuffle(FACTS);
-    expect(shuffled).toHaveLength(40);
+    expect(shuffled).toHaveLength(FACTS.length);
     expect(new Set(shuffled)).toEqual(new Set(FACTS));
     expect(shuffled).not.toEqual(FACTS);
   });
