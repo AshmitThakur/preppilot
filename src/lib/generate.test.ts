@@ -2,13 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateDossier } from "./generate";
 import { MODELS, type Model } from "./models";
 import { sampleResult } from "./sample";
+import { aiBrief, aiBriefNoResume } from "./test-brief";
 
 // Swap the real AI models for pretend ones, so no test ever calls the internet.
 vi.mock("./models", () => ({ MODELS: [] }));
 
 const input = { company: "Acme Pay", jobDescription: "Build things", resumeText: "My resume", sources: sampleResult.sources };
-const good = JSON.stringify(sampleResult.dossier);
-const withoutRole = JSON.stringify({ ...sampleResult.dossier, role: undefined });
+const good = JSON.stringify(aiBrief);
+const withoutRole = JSON.stringify({ ...aiBrief, role: undefined });
 
 function httpError(status: number) {
   return Object.assign(new Error(`HTTP ${status}`), { status });
@@ -145,13 +146,19 @@ describe("fallback chain", () => {
 
   it("drops news that cites a source we never found", async () => {
     const news = [...sampleResult.dossier.news, { headline: "Made up", source: 99 }];
-    use(fakeModel("a", JSON.stringify({ ...sampleResult.dossier, news })));
+    use(fakeModel("a", JSON.stringify({ ...aiBrief, news })));
     expect((await run()).dossier.news).toEqual(sampleResult.dossier.news);
     expect((await run({ sources: [] })).dossier.news).toEqual([]);
   });
 
+  it("drops a question the candidate would ask", async () => {
+    const questions = [{ kind: "role", question: "How does your team review code?" }, ...aiBrief.questions];
+    use(fakeModel("a", JSON.stringify({ ...aiBrief, questions })));
+    expect((await run()).dossier.questions).toEqual(sampleResult.dossier.questions);
+  });
+
   it("removes the resume match when there was no resume", async () => {
-    use(fakeModel("a", good));
+    use(fakeModel("a", JSON.stringify({ ...aiBriefNoResume, match: aiBrief.match })));
     expect((await run({ resumeText: null })).dossier.match).toBeNull();
   });
 });

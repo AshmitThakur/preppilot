@@ -32,10 +32,12 @@ export const sampleResult: DossierResult = {
     questions: [
       "A shop owner taps Refund twice by accident. How would you make sure the customer is only paid back once?",
       "Your resume mentions a React expense tracker. How did you manage its state, and what would you change now?",
+      "Tell me about a bug that took you a long time to find.",
       "What happens between a customer scanning a QR code and the shop seeing the payment?",
       "The sales page takes eight seconds to load for one shop. How would you find out why?",
-      "Tell me about a bug that took you a long time to find.",
       "You have one hour to test a new refund button. What do you test first?",
+      "Tell me about a time a code review changed your mind.",
+      "Shop owners say they can't find old refunds in the app. How would you work out what to fix?",
     ],
     match: {
       score: 7,

@@ -11,7 +11,7 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 1. Company in brief
 2. Recent news, each linked to its source
 3. The role, in plain words
-4. Likely interview questions, tailored to your resume
+4. 8 to 10 likely interview questions: the role, your resume, behaviour and one short case
 5. Resume match: a score out of 10, strengths and gaps
 6. Questions to ask the interviewer
 
@@ -36,6 +36,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Models | `src/lib/models.ts` | Two Gemini models on one key (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
 | Fallback chain | `src/lib/generate.ts` | Up to 3 attempts per model, errors fed back into the retry prompt; a busy model (503) gets one more try after 2 seconds; other outages skip to the next model |
 | Validation | `src/lib/schema.ts` | Zod schema for the whole dossier; also exported as JSON Schema for the model |
+| Question checks | `src/lib/questions.ts` | Checks the mix of questions and catches ones the candidate would ask |
 | Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
@@ -45,6 +46,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 - **Gemini 3.8 Flash, then Gemini 3.5 Flash-Lite, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
+- **Checks that code can do aren't left to the prompt.** The AI labels each question, and code checks the mix and drops any that the candidate would ask. If fewer than 8 good ones are left, it goes back with the reason.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
 - **Speed over deep thinking.** Gemini 3.8 Flash runs on "low", the least thinking it allows, and gets 15 seconds. After that, waiting costs more than moving on to Flash-Lite, which answers in a few seconds.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
@@ -61,7 +63,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the schemas, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the schemas, the question rules, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 // Stand in for Google's library, so the test can see what we would have sent.
-const generateContent = vi.fn(async (_request: { model: string; config: object }) => ({ text: "{}" }));
+const generateContent = vi.fn(async (request: { model: string; config: object }) => ({ text: request.model }));
 vi.mock("@google/genai", async (original) => ({
   ...(await original<typeof import("@google/genai")>()),
   GoogleGenAI: class {

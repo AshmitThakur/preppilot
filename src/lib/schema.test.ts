@@ -1,32 +1,31 @@
 import { describe, expect, it } from "vitest";
-import { DossierRequestSchema, DossierSchema, FeedbackSchema, PracticeRequestSchema, toJsonSchema } from "./schema";
-import { sampleResult } from "./sample";
+import { briefSchema, DossierRequestSchema, FeedbackSchema, PracticeRequestSchema, toJsonSchema } from "./schema";
+import { aiBrief, aiBriefNoResume } from "./test-brief";
 
-const dossier = sampleResult.dossier;
-
-describe("DossierSchema", () => {
+describe("briefSchema", () => {
   it("accepts a complete brief", () => {
-    expect(DossierSchema.safeParse(dossier).success).toBe(true);
+    expect(briefSchema(true).safeParse(aiBrief).success).toBe(true);
   });
 
   it("accepts a brief with no resume match and no news", () => {
-    expect(DossierSchema.safeParse({ ...dossier, match: null, news: [] }).success).toBe(true);
+    expect(briefSchema(false).safeParse({ ...aiBriefNoResume, news: [] }).success).toBe(true);
   });
 
   it.each([
     ["no role", { role: undefined }],
     ["an empty role", { role: "" }],
-    ["too few questions", { questions: ["Only one?"] }],
+    ["too few questions", { questions: aiBrief.questions.slice(1) }],
+    ["a bad mix of questions", { questions: aiBrief.questions.map((q) => ({ ...q, kind: "role" })) }],
     ["a score above 10", { match: { score: 11, strengths: [], gaps: [] } }],
     ["a news source that isn't a whole number", { news: [{ headline: "News", source: 1.5 }] }],
   ])("rejects %s", (_name, change) => {
-    expect(DossierSchema.safeParse({ ...dossier, ...change }).success).toBe(false);
+    expect(briefSchema(true).safeParse({ ...aiBrief, ...change }).success).toBe(false);
   });
 });
 
 describe("toJsonSchema", () => {
   it("lists every section and leaves out the $schema link", () => {
-    const json = toJsonSchema(DossierSchema);
+    const json = toJsonSchema(briefSchema(true));
     expect(json).not.toHaveProperty("$schema");
     expect(json.required).toEqual(["company", "news", "role", "questions", "match", "askThem"]);
   });

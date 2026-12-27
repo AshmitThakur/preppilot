@@ -1,10 +1,8 @@
 import { z } from "zod";
+import { MAX_QUESTIONS, MIN_QUESTIONS, QUESTION_KINDS, questionsProblem } from "./questions";
 
-/**
- * The shape every dossier must have. The AI's answer is parsed against this;
- * anything that doesn't match is retried or handed to the next model.
- */
-export const DossierSchema = z.object({
+/** The shape the AI must answer in. `generate.ts` turns it into the Dossier that gets saved. */
+const BriefSchema = z.object({
   company: z.object({
     summary: z.string().min(1).describe("What the company does, in 2-3 plain sentences"),
     customers: z.string().min(1).describe("Who pays the company, in one sentence"),
@@ -19,7 +17,18 @@ export const DossierSchema = z.object({
     )
     .max(5),
   role: z.string().min(1).describe("What the job actually involves day to day, 3-4 sentences"),
-  questions: z.array(z.string().min(1)).min(5).max(10),
+  questions: z
+    .array(
+      z.object({
+        kind: z
+          .enum(QUESTION_KINDS)
+          .describe("role: a skill the job needs. resume: something on the resume. behaviour: a past situation. case: a small problem to talk through"),
+        question: z.string().min(1).describe("What the interviewer says to the candidate, under 30 words"),
+      }),
+    )
+    .min(MIN_QUESTIONS)
+    .max(MAX_QUESTIONS)
+    .describe("Asked BY the interviewer, most likely first"),
   match: z
     .object({
       score: z.number().min(0).max(10),
@@ -28,10 +37,21 @@ export const DossierSchema = z.object({
     })
     .nullable()
     .describe("Resume vs job description. null when no resume was given"),
-  askThem: z.array(z.string().min(1)).min(3).max(5),
+  askThem: z.array(z.string().min(1)).min(3).max(5).describe("Asked by the candidate, to the interviewer"),
 });
 
-export type Dossier = z.infer<typeof DossierSchema>;
+export type AiBrief = z.infer<typeof BriefSchema>;
+
+/** The AI's answer is checked against this. Anything that doesn't match is retried or handed to the next model. */
+export function briefSchema(hasResume: boolean): z.ZodType<AiBrief> {
+  return BriefSchema.superRefine((brief, ctx) => {
+    const problem = questionsProblem(brief.questions, hasResume);
+    if (problem) ctx.addIssue({ code: "custom", path: ["questions"], message: problem });
+  });
+}
+
+/** A finished brief, as it is saved and shown. */
+export type Dossier = Omit<AiBrief, "questions"> & { questions: string[] };
 
 /** The feedback on one practice answer. */
 export const FeedbackSchema = z.object({

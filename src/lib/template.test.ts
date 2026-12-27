@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { Source } from "./research";
-import { DossierSchema } from "./schema";
+import { MIN_QUESTIONS } from "./questions";
 import { templateDossier } from "./template";
 
 function source(n: number, kind: Source["kind"], snippet = "Some text"): Source {
@@ -12,9 +12,8 @@ function make(sources: Source[], jobDescription = "Build things") {
 }
 
 describe("templateDossier", () => {
-  it("always matches the schema, even with no research", () => {
-    expect(DossierSchema.safeParse(make([])).success).toBe(true);
-    expect(DossierSchema.safeParse(make([source(1, "overview")])).success).toBe(true);
+  it("has as many questions as an AI brief", () => {
+    expect(make([]).questions.length).toBeGreaterThanOrEqual(MIN_QUESTIONS);
   });
 
   it("says so when there is no research", () => {

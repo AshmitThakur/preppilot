@@ -51,6 +51,9 @@ export function templateDossier({
       "Tell me about a time something you built broke. How did you find and fix the problem?",
       "Which part of this job description excites you most, and which part would be hardest for you?",
       "How do you learn a new tool or technology quickly?",
+      "Tell me about a time you disagreed with someone on a project. What happened?",
+      "Tell me about a time you had more work than you could finish. How did you choose what to do first?",
+      "A user reports a problem you can't reproduce. Talk me through what you would do.",
     ],
     match: null,
     askThem: [
