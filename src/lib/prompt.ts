@@ -44,7 +44,9 @@ ${
   will do every day (kind "duty", at least 2) as well as from what the company looks for (kind "skill"). Don't pick only
   the ones the resume meets. Leave out who can apply (year, degree, location): that belongs in "eligibility".
 - For each requirement, read the whole resume, including projects and studies, and count things that amount to the same
-  skill (Postgres proves SQL). Copy the single strongest proof word for word. Only then judge it. "met" needs proof of
+  skill: Postgres proves SQL, and a screen built in React proves JavaScript. Judge the skill, not the industry: the same
+  work for other customers still counts. Copy the single strongest proof word for word, and take something they did over a
+  list of skills whenever there is one. Only then judge it. "met" needs proof of
   actually doing it: something they built, ran, wrote or led. A skill that is only listed is "partly", and so is related
   work that covers part of it. Never call something a gap if the resume shows it.`
     : `- There is no resume, so don't write questions of kind "resume" or guess what the candidate has done.`
