@@ -8,9 +8,10 @@ export type Model = {
   generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
 };
 
-const TIMEOUT_MS = 30_000;
-// The main model has a fast backup behind it, so a slow answer isn't worth waiting for.
-const MAIN_TIMEOUT_MS = 15_000;
+// The first model usually answers in a few seconds, so if it takes longer than this, something is wrong.
+const FIRST_TIMEOUT_MS = 15_000;
+// The backups are slower, and there is less left to fall back on, so they get more time.
+const BACKUP_TIMEOUT_MS = 30_000;
 
 /** Both Gemini models use the same key. Without a thinking level, Google picks the model's default. */
 const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel): Model => ({
@@ -35,7 +36,7 @@ const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel):
 
 export const groq: Model = {
   name: "groq",
-  timeoutMs: TIMEOUT_MS,
+  timeoutMs: BACKUP_TIMEOUT_MS,
   available: () => Boolean(process.env.GROQ_API_KEY),
   async generate(prompt, _jsonSchema, signal) {
     // The prompt already contains the JSON Schema, so it isn't sent separately here.
@@ -61,12 +62,13 @@ export const groq: Model = {
 };
 
 /**
- * The order the fallback chain tries models in.
+ * The order the fallback chain tries models in. Flash-Lite is first because it is fast: gemini-3.8-flash kept
+ * running out of time on real briefs.
  * Low is the least thinking gemini-3.8-flash allows (its default is medium). Flash-Lite already defaults to minimal.
  */
 export const MODELS: Model[] = [
-  gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash", MAIN_TIMEOUT_MS, ThinkingLevel.LOW),
-  gemini("gemini-3.5-flash-lite", TIMEOUT_MS),
+  gemini("gemini-3.5-flash-lite", FIRST_TIMEOUT_MS),
+  gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash", BACKUP_TIMEOUT_MS, ThinkingLevel.LOW),
   groq,
 ];
 

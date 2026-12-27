@@ -26,7 +26,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
                                          ^                       |
                                          |  invalid / error      | valid
                                     Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
-              (retry x2, then Flash-Lite, then Groq, then a template)
+              (retry x2, then 3.8 Flash, then Groq, then a template)
 ```
 
 | Step | File | What it does |
@@ -47,12 +47,12 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Design decisions
 
-- **Gemini 3.8 Flash, then Gemini 3.5 Flash-Lite, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
+- **Gemini 3.5 Flash-Lite, then Gemini 3.8 Flash, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
 - **Checks that code can do aren't left to the prompt.** The AI labels each question, and code checks the mix and drops any that the candidate would ask. If fewer than 8 good ones are left, it goes back with the reason.
 - **The score is worked out, not guessed.** The AI marks each main requirement as met, partly met or missing, and copies proof from the resume. Code checks the proof is really there, then counts 1, 0.5 or 0 points. Gaps come only from requirements that aren't met, so they can't contradict the strengths.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
-- **Speed over deep thinking.** Gemini 3.8 Flash runs on "low", the least thinking it allows, and gets 15 seconds. After that, waiting costs more than moving on to Flash-Lite, which answers in a few seconds.
+- **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit, and 3.8 Flash is the backup, on "low", the least thinking it allows.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 - **The PDF is one A4 page.** The text never shrinks to fit. The sources are printed only when the whole list fits at the bottom, and an unusually long brief runs on to a second page.
