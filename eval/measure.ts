@@ -1,4 +1,5 @@
 /** Turns saved briefs into numbers. Everything here is plain code: no AI judges anything in this file. */
+import { companyLines } from "../src/lib/company";
 import { isListPage } from "../src/lib/news";
 import type { Saved } from "./files";
 import { JOBS } from "./jobs";
@@ -86,10 +87,12 @@ export function measure(all: Saved[]) {
 
   const facts = base.flatMap((r) => {
     const evidence = `${jobText(r)} ${r.sources.map((s) => `${s.title} ${s.snippet}`).join(" ")}`;
-    const { summary, customers, stage } = r.dossier.company;
-    return [summary, customers, stage]
-      .filter((claim) => !/not found/i.test(claim))
-      .map((claim) => ({ jobId: r.jobId, claim, backed: backed(claim, evidence) }));
+    return companyLines(r.dossier.company)
+      .filter(({ text }) => !/not found/i.test(text))
+      .map(({ text, source }) => {
+        const own = r.sources.find((s) => s.n === source); // older briefs don't say which source
+        return { jobId: r.jobId, claim: text, backed: backed(text, own ? `${own.title} ${own.snippet}` : evidence) };
+      });
   });
 
   // Behaviour and resume questions are allowed to be general, so they are counted apart.

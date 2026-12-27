@@ -1,3 +1,4 @@
+import { resultsHeadline } from "./company";
 import type { Dossier } from "./schema";
 import type { Source } from "./research";
 
@@ -32,14 +33,12 @@ export function templateDossier({
   jobDescription: string;
   sources: Source[];
 }): Dossier {
+  const page = sources.find((s) => s.kind === "overview");
+  const about = shorten(stripMarkdown(page?.snippet ?? ""), 300);
   const firstLines = jobDescription.split(/\n+/).map((l) => l.trim()).filter(Boolean).slice(0, 3).join(" ");
 
   return {
-    company: {
-      summary: shorten(stripMarkdown(sources[0]?.snippet ?? ""), 300) || "Not found in research",
-      customers: "Not found in research",
-      stage: "Not found in research",
-    },
+    company: { ...(page && about ? { about: { text: about, source: page.n } } : {}), ...resultsHeadline(sources) },
     news: sources
       .filter((s) => s.kind === "news")
       .slice(0, 3)

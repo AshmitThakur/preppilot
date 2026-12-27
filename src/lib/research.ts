@@ -1,8 +1,9 @@
-import { newsStart, OUTLETS, pickNew, pickNews, type NewsPage } from "./news";
+import { isSocial, newsStart, OUTLETS, pickNew, pickNews, pickResults, resultsStart, type NewsPage } from "./news";
 import type { NewsUpdate } from "./interview";
 
 /**
- * Web research step: asks Tavily for recent news and a company overview.
+ * Web research step: asks Tavily what the company does, who owns it, who it competes with, and for its latest
+ * financial results and news.
  * Returns numbered sources so the AI can cite them as [1], [2], ...
  */
 export type Source = {
@@ -10,8 +11,8 @@ export type Source = {
   title: string;
   url: string;
   snippet: string;
-  kind: "overview" | "news"; // which search found it
-  date?: string; // when a news page was published, as YYYY-MM-DD
+  kind: "overview" | "results" | "news"; // which search found it
+  date?: string; // when a results or news page was published, as YYYY-MM-DD
 };
 
 async function tavilySearch(options: object): Promise<NewsPage[]> {
@@ -29,10 +30,11 @@ async function tavilySearch(options: object): Promise<NewsPage[]> {
   return data.results ?? [];
 }
 
-/** Not "latest news": that finds pages with that title, which are lists and not stories. */
-const searchNews = (company: string, start: string) =>
+const searchPages = (query: string, max_results: number) => tavilySearch({ query, topic: "general", max_results });
+
+const searchDated = (query: string, start: string) =>
   tavilySearch({
-    query: `${company} company announces`,
+    query,
     topic: "news",
     max_results: 20,
     start_date: start,
@@ -40,6 +42,9 @@ const searchNews = (company: string, start: string) =>
     include_domains: OUTLETS,
     include_domains_mode: "prefer", // others may still appear, like the company's own newsroom
   });
+
+/** Not "latest news": that finds pages with that title, which are lists and not stories. */
+const searchNews = (company: string, start: string) => searchDated(`${company} company announces`, start);
 
 const isoDate = (date?: string | null) => (date ? new Date(date).toISOString().slice(0, 10) : undefined);
 
@@ -53,26 +58,27 @@ export async function research(company: string): Promise<{ sources: Source[]; ok
   }
 
   try {
-    const [overview, found] = await Promise.all([
-      tavilySearch({
-        query: `${company} company what they do customers funding employees`,
-        topic: "general",
-        max_results: 5,
-      }).catch(noResults),
+    const [about, owner, rivals, reports, stories] = await Promise.all([
+      searchPages(`${company} company what they do customers funding employees`, 5).catch(noResults),
+      searchPages(`who owns ${company}, parent company, acquisition, funding stage`, 4).catch(noResults),
+      searchPages(`${company} main competitors and rivals`, 3).catch(noResults),
+      searchDated(`${company} quarterly results revenue profit loss`, resultsStart()).catch(noResults),
       searchNews(company, newsStart()).catch(noResults),
     ]);
-    const news = pickNews(company, found);
 
-    // A page found by both searches counts as news.
-    const newsUrls = new Set(news.map((r) => r.url));
-    const pages = [...overview.filter((r) => !newsUrls.has(r.url)), ...news];
+    // Each page once. One found by several searches counts as news first, then as results.
+    const found = new Map<string, { page: NewsPage; kind: Source["kind"] }>();
+    for (const page of [...about, ...owner, ...rivals]) if (!isSocial(page.url)) found.set(page.url, { page, kind: "overview" });
+    for (const page of pickResults(company, reports)) found.set(page.url, { page, kind: "results" });
+    for (const page of pickNews(company, stories)) found.set(page.url, { page, kind: "news" });
 
-    const sources = pages.map((r, i): Source => ({
+    const sources = [...found.values()].map(({ page, kind }, i): Source => ({
       n: i + 1,
-      title: r.title,
-      url: r.url,
-      snippet: r.content.slice(0, 600), // short, so the prompt stays small
-      ...(newsUrls.has(r.url) ? { kind: "news", date: isoDate(r.published_date) } : { kind: "overview" }),
+      title: page.title,
+      url: page.url,
+      snippet: page.content.slice(0, kind === "news" ? 600 : 1000), // short, so the prompt stays small
+      kind,
+      ...(kind === "overview" ? {} : { date: isoDate(page.published_date) }),
     }));
     return { sources, ok: sources.length > 0 };
   } catch (err) {

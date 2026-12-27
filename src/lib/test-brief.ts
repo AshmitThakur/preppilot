@@ -1,7 +1,15 @@
 import { sampleResult } from "./sample";
+import { COMPANY_FACTS, type Company, type Fact } from "./company";
 import type { AiBrief } from "./schema";
 
-const { match, eligibility = [], ...brief } = sampleResult.dossier;
+const { match, eligibility = [], company, ...rest } = sampleResult.dossier;
+const NOTHING: Fact = { text: "", source: 0 };
+
+/** For tests only: company facts the way the AI has to answer, where the ones it can't find are empty. */
+export const aiFacts = (facts: Company) =>
+  Object.fromEntries(Object.keys(COMPANY_FACTS).map((name) => [name, facts[name as keyof Company] ?? NOTHING])) as AiBrief["company"];
+
+const brief = { ...rest, company: aiFacts(company as Company) };
 const REQUIREMENT_KINDS = ["skill", "skill", "skill", "duty", "duty", "skill"] as const;
 const KINDS = ["role", "resume", "behaviour", "role", "role", "role", "behaviour", "case"] as const;
 

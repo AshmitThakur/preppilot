@@ -1,4 +1,5 @@
 import { Document, Font, Link, Page, StyleSheet, Text, View, type DocumentProps } from "@react-pdf/renderer";
+import { companyLines } from "./company";
 import { formatDate } from "./date";
 import type { DossierResult } from "./types";
 
@@ -60,7 +61,7 @@ type Layout = { size: number; sources: "all" | "cited" | "none" };
 /** Tried in order until everything is on one A4 page. The sources go first, and the text never gets below 9pt. */
 const LAYOUTS: Layout[] = [
   { size: 9.5, sources: "all" },
-  { size: 9.5, sources: "cited" }, // only the ones the news points to
+  { size: 9.5, sources: "cited" }, // only the ones the company facts and the news point to
   { size: 9.5, sources: "none" },
   { size: 9, sources: "none" },
 ];
@@ -106,10 +107,13 @@ function briefDocument(result: DossierResult, layout: Layout, onPages: (pages: n
   const { match, eligibility } = dossier;
   const text = { fontSize: layout.size, lineHeight: 1.3 };
   const small = { fontSize: 9, lineHeight: 1.2 };
-  const cited = new Set(dossier.news.map((item) => item.source));
+  const facts = companyLines(dossier.company);
+  const cited = new Set([...facts, ...dossier.news].map((item) => item.source));
   const sources = result.sources.filter((s) => layout.sources === "all" || (layout.sources === "cited" && cited.has(s.n)));
   const dates = new Map(result.sources.flatMap((s) => (s.date ? [[s.n, formatDate(new Date(s.date), "short")]] : [])));
   const listed = new Set(sources.map((s) => s.n));
+  /** The date and number of a source, when there is room to list it. */
+  const cite = (n?: number) => (n && dates.has(n) ? ` (${dates.get(n)})` : "") + (n && listed.has(n) ? ` [${n}]` : "");
 
   return (
     <Document title={`${company}: interview brief`} creator="PrepPilot" producer="PrepPilot">
@@ -152,19 +156,19 @@ function briefDocument(result: DossierResult, layout: Layout, onPages: (pages: n
           </Section>
         ) : null}
 
-        <Section title="The company">
-          <Text style={text}>{dossier.company.summary}</Text>
-          <Named name="Customers" style={text}>{dossier.company.customers}</Named>
-          <Named name="Size and stage" style={text}>{dossier.company.stage}</Named>
-        </Section>
+        {facts.length ? (
+          <Section title="The company">
+            {facts.map((fact) => (
+              <Named key={fact.label} name={fact.label} style={text}>{fact.text + cite(fact.source)}</Named>
+            ))}
+          </Section>
+        ) : null}
 
         {dossier.news.length ? (
           <Section title="Recent news">
             {dossier.news.map((item, i) => (
               <Row key={i} mark="•" width={10} style={text}>
-                {item.headline}
-                {dates.has(item.source) ? ` (${dates.get(item.source)})` : ""}
-                {listed.has(item.source) ? ` [${item.source}]` : ""}
+                {item.headline + cite(item.source)}
               </Row>
             ))}
           </Section>

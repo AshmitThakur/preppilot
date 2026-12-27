@@ -10,9 +10,10 @@ type PromptInput = {
 };
 
 export function buildPrompt({ company, jobDescription, resumeText, sources }: PromptInput) {
+  const kindOf = (s: Source) => (s.kind === "overview" ? "about the company" : `${s.kind}, ${s.date ?? "no date"}`);
   const sourceList = sources.length
-    ? sources.map((s) => `[${s.n}] (${s.kind === "news" ? `news, ${s.date ?? "no date"}` : "about the company"}) ${s.title}\n${s.url}\n${s.snippet}`).join("\n\n")
-    : "(No research available. Use only the job description, and write \"Not found in research\" for company facts.)";
+    ? sources.map((s) => `[${s.n}] (${kindOf(s)}) ${s.title}\n${s.url}\n${s.snippet}`).join("\n\n")
+    : "(No research available. Use only the job description, and leave every company fact empty.)";
 
   return `You are preparing a one-page interview brief for a candidate.
 
@@ -31,7 +32,15 @@ Rules:
 - Use only facts found in the research or the job description. Never invent numbers, funding, or news.
 - Take news only from the sources marked "news", one item from each, and set "source" to its number. Leave out any that
   is about a different company with the same name as the one in the job description.
-- If a company fact is unknown, write "Not found in research" instead of guessing.
+- In "company", look through every source for each fact, above all the owner, the stage, the main competitors and the
+  newest results. Each fact needs one source that says all of it: keep its numbers and names exactly as written there. If
+  no source says it, leave the text empty with source 0. Never use what you remember or what the job description says.
+- Companies get bought and renamed, and pages without a date are often old. Read the dated sources first to see who owns
+  the company today. If they use a newer name than the older pages, answer with the newer name and cite where you saw it.
+- For "results", use the newest source with a revenue or net profit figure, and name the quarter or year the way that
+  source does. If they are the parent's results, start with the parent's name, and add this company's own profit or loss
+  if the same source has it.
+- Rivals sell the same kind of thing to the same customers. Leave out owners, investors, partners and unrelated firms.
 - "questions" are what the interviewer asks the candidate, worded as the interviewer would say them. Anything the
   candidate would ask (about the team, the company's plans, what success looks like) belongs only in "askThem".
 - Write 8 to 10 questions, most likely first, and make the first three different kinds. Mix 3 or 4 on the skills this

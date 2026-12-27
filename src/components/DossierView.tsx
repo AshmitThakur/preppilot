@@ -1,4 +1,6 @@
+import { companyLines } from "@/lib/company";
 import { formatDate } from "@/lib/date";
+import type { Source } from "@/lib/research";
 import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
 import { BoardingPass } from "./BoardingPass";
@@ -20,6 +22,20 @@ function Section({ id, title, children }: { id: string; title: string; children:
         {children}
       </div>
     </section>
+  );
+}
+
+/** A link to where something comes from, and the day it was published when we know it. */
+function Cite({ source }: { source?: Source }) {
+  if (!source) return null;
+  return (
+    <>
+      {" "}
+      <a href={source.url} target="_blank" rel="noreferrer" className="text-link" aria-label={`Source ${source.n}: ${source.title}`}>
+        [{source.n}]
+      </a>
+      {source.date ? <span className="whitespace-nowrap text-sm text-muted print:text-[9pt]"> {formatDate(new Date(source.date), "short")}</span> : null}
+    </>
   );
 }
 
@@ -53,6 +69,7 @@ function SectionMenu({ hasSources }: { hasSources: boolean }) {
 export function DossierView({ result }: { result: DossierResult }) {
   const { id, company, jobTitle, dossier, sources, notes, run, createdAt, plan } = result;
   const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
+  const facts = companyLines(dossier.company);
   const date = createdAt ? new Date(createdAt) : new Date();
 
   return (
@@ -108,34 +125,25 @@ export function DossierView({ result }: { result: DossierResult }) {
           </Section>
 
           <Section id="company" title="The company">
-            <p>{dossier.company.summary}</p>
-            <p>
-              <span className="font-semibold">Customers: </span>
-              {dossier.company.customers}
-            </p>
-            <p>
-              <span className="font-semibold">Size and stage: </span>
-              {dossier.company.stage}
-            </p>
+            {facts.map(({ label, text, source }) => (
+              <p key={label}>
+                <span className="font-semibold">{label}: </span>
+                {text}
+                <Cite source={source ? sourceByNumber.get(source) : undefined} />
+              </p>
+            ))}
+            {facts.length ? null : <p className="text-muted">We found no company facts we could back up with a source.</p>}
           </Section>
 
           <Section id="news" title="Recent news">
             {dossier.news.length ? (
               <ul className="list-disc space-y-1 pl-5 print:space-y-0">
-                {dossier.news.map((item, i) => {
-                  const src = sourceByNumber.get(item.source);
-                  return (
-                    <li key={i}>
-                      {item.headline}{" "}
-                      {src ? (
-                        <a href={src.url} target="_blank" rel="noreferrer" className="text-link" aria-label={`Source ${src.n}: ${src.title}`}>
-                          [{src.n}]
-                        </a>
-                      ) : null}
-                      {src?.date ? <span className="text-sm text-muted print:text-[9pt]"> {formatDate(new Date(src.date), "short")}</span> : null}
-                    </li>
-                  );
-                })}
+                {dossier.news.map((item, i) => (
+                  <li key={i}>
+                    {item.headline}
+                    <Cite source={sourceByNumber.get(item.source)} />
+                  </li>
+                ))}
               </ul>
             ) : (
               <p className="text-muted">No news from the last six months found.</p>

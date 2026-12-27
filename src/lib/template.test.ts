@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { companyLines } from "./company";
+import type { Dossier } from "./schema";
 import type { Source } from "./research";
 import { MIN_QUESTIONS } from "./questions";
 import { templateDossier } from "./template";
@@ -11,13 +13,19 @@ function make(sources: Source[], jobDescription = "Build things") {
   return templateDossier({ company: "Acme", jobDescription, sources });
 }
 
+const about = ({ company }: Pick<Dossier, "company">) => companyLines(company)[0].text;
+
 describe("templateDossier", () => {
   it("has as many questions as an AI brief", () => {
     expect(make([]).questions.length).toBeGreaterThanOrEqual(MIN_QUESTIONS);
   });
 
-  it("says so when there is no research", () => {
-    expect(make([]).company.summary).toBe("Not found in research");
+  it("has no company facts when there is no research", () => {
+    expect(make([]).company).toEqual({});
+  });
+
+  it("says where the company text comes from, and never takes it from the news", () => {
+    expect(make([source(1, "news"), source(2, "overview")]).company).toEqual({ about: { text: "Some text", source: 2 } });
   });
 
   it("lists only news, at most 3, and keeps the source numbers", () => {
@@ -28,15 +36,15 @@ describe("templateDossier", () => {
 
   it("removes Markdown but keeps C# and #1", () => {
     const snippet = "# Acme\n**Acme** is the #1 [payments app](https://example.com) in C# and `Go`.\n- Fast";
-    expect(make([source(1, "overview", snippet)]).company.summary).toBe(
+    expect(about(make([source(1, "overview", snippet)]))).toBe(
       "Acme Acme is the #1 payments app in C# and Go. Fast",
     );
   });
 
   it("cuts long text at a space", () => {
     const { company, role } = make([source(1, "overview", "wonderful ".repeat(60))], "responsible ".repeat(60));
-    expect(company.summary).toMatch(/ wonderful\.\.\.$/);
+    expect(about({ company })).toMatch(/ wonderful\.\.\.$/);
     expect(role).toMatch(/ responsible\.\.\.$/);
-    expect(company.summary.length).toBeLessThanOrEqual(303);
+    expect(about({ company }).length).toBeLessThanOrEqual(303);
   });
 });

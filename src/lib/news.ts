@@ -20,9 +20,11 @@ export const OUTLETS = [
 ];
 
 /** The first day that still counts as recent, as YYYY-MM-DD. */
-export function newsStart(now = new Date()): string {
+export const newsStart = (now = new Date()) => monthsAgo(NEWS_MONTHS, now);
+
+function monthsAgo(months: number, now: Date): string {
   const start = new Date(now);
-  start.setUTCMonth(start.getUTCMonth() - NEWS_MONTHS);
+  start.setUTCMonth(start.getUTCMonth() - months);
   return start.toISOString().slice(0, 10);
 }
 
@@ -37,12 +39,16 @@ export function isListPage(url: string, title: string): boolean {
   );
 }
 
-const SOCIAL = /(^|\.)(x|twitter|linkedin|facebook|instagram|youtube|reddit|medium)\.com$/;
+const SOCIAL = /(^|\.)(x|twitter|linkedin|facebook|instagram|youtube|reddit|medium|quora)\.com$/;
 const SHARE_PRICE = /share price|shares? (rise|fall|jump|drop|slip|surge|gain|up|down)s?\b|stocks? to watch|stock price|results? (date|preview)/i;
 
 /** "Titan Company Pvt Ltd" -> "titan company" */
 const plainName = (company: string) =>
   company.toLowerCase().replace(/\b(pvt|private|ltd|limited|inc|llp|corp|corporation)\b\.?/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+
+/** Whether a text mentions the company at all. */
+export const namesCompany = (text: string, company: string) =>
+  text.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").includes(plainName(company));
 
 const hostOf = (url: string) => (URL.canParse(url) ? new URL(url).hostname.toLowerCase() : "");
 
@@ -53,6 +59,9 @@ export function isOwnSite(url: string, company: string): boolean {
 }
 
 export const isOutlet = (url: string) => OUTLETS.some((site) => hostOf(url) === site || hostOf(url).endsWith(`.${site}`));
+
+/** Posts by anyone about anything. Not good enough for a fact. */
+export const isSocial = (url: string) => SOCIAL.test(hostOf(url));
 
 const isTrusted = (url: string, company: string) => isOwnSite(url, company) || isOutlet(url);
 
@@ -89,11 +98,9 @@ export function pickNew<T extends NewsPage>(company: string, pages: T[], known: 
 /** Up to five recent stories about the company: its own site and known outlets first, each story once. */
 export function pickNews<T extends NewsPage>(company: string, pages: T[], now = new Date()): T[] {
   const start = Date.parse(newsStart(now));
-  const name = plainName(company);
   const good = pages.filter((p) => {
     const date = Date.parse(p.published_date ?? "");
-    const text = `${p.title} ${p.content}`.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ");
-    return date >= start && text.includes(name) && !isListPage(p.url, p.title) && !SHARE_PRICE.test(p.title) && !SOCIAL.test(hostOf(p.url));
+    return date >= start && namesCompany(`${p.title} ${p.content}`, company) && !isListPage(p.url, p.title) && !SHARE_PRICE.test(p.title) && !isSocial(p.url);
   });
 
   const trusted = good.filter((p) => isTrusted(p.url, company));
@@ -108,4 +115,38 @@ export function pickNews<T extends NewsPage>(company: string, pages: T[], now = 
   add(trusted, MAX_NEWS);
   add(others, ENOUGH_NEWS);
   return picked.map((p) => p.page);
+}
+
+const RESULTS_MONTHS = 18; // many companies only report once a year
+const RESULTS = /results?\b|revenue|profit|loss|earnings|income|turnover|\bQ[1-4]|\bFY ?\d/i;
+
+/** The first day financial results may come from, as YYYY-MM-DD. */
+export const resultsStart = (now = new Date()) => monthsAgo(RESULTS_MONTHS, now);
+
+const HAS_FIGURES = [/revenue|income|turnover/i, /net (profit|loss)|profit after tax|\bPAT\b/i];
+const SAME_ROUND = 45 * 24 * 60 * 60 * 1000; // stories this close together are about the same results
+
+/**
+ * Up to three stories about the company's financial results, or its parent's. The latest results come first, and
+ * among those the stories that give both revenue and profit.
+ */
+export function pickResults<T extends NewsPage>(company: string, pages: T[], now = new Date()): T[] {
+  const start = Date.parse(resultsStart(now));
+  const when = (p: T) => Date.parse(p.published_date ?? "");
+  const good = pages.filter(
+    (p) =>
+      when(p) >= start &&
+      RESULTS.test(p.title) &&
+      /\d/.test(p.content) &&
+      namesCompany(`${p.title} ${p.content}`, company) &&
+      !isListPage(p.url, p.title) &&
+      !SHARE_PRICE.test(p.title) &&
+      !isSocial(p.url),
+  );
+  const trusted = good.filter((p) => isTrusted(p.url, company));
+  const chosen = trusted.length ? trusted : good;
+  const newest = Math.max(...chosen.map(when));
+  const isLatest = (p: T) => Number(newest - when(p) < SAME_ROUND);
+  const figures = (p: T) => HAS_FIGURES.filter((figure) => figure.test(`${p.title} ${p.content}`)).length;
+  return chosen.sort((a, b) => isLatest(b) - isLatest(a) || figures(b) - figures(a) || when(b) - when(a)).slice(0, 3);
 }

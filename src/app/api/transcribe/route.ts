@@ -35,7 +35,7 @@ export async function POST(request: Request) {
   }
 
   const data = Buffer.from(await audio.arrayBuffer()).toString("base64");
-  const { data: heard, run } = await askModels(TRANSCRIBE_PROMPT, TranscriptSchema, { mimeType, data });
+  const { data: heard, run } = await askModels(TRANSCRIBE_PROMPT, TranscriptSchema, { audio: { mimeType, data } });
   if (run.errors.length) console.warn("model problems:", run.errors);
 
   if (!heard) {

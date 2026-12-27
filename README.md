@@ -33,7 +33,8 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 | Step | File | What it does |
 | --- | --- | --- |
-| Research | `src/lib/research.ts` | Two Tavily searches (overview + news), merged into numbered sources, each marked overview or news |
+| Research | `src/lib/research.ts` | Five Tavily searches at once (what it does, owner, competitors, financial results, news), merged into numbered sources |
+| Company facts | `src/lib/company.ts` | A fixed list of facts, each with a source number. Code drops any whose numbers or names aren't in that source |
 | News | `src/lib/news.ts` | Picks up to five recent, dated stories: the company's own site and known outlets first, no list pages, share prices or repeats |
 | Prompt | `src/lib/prompt.ts` | Gives the model only the research, the job description and the resume, plus the JSON Schema |
 | Models | `src/lib/models.ts` | Three Gemini models on one key (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
@@ -59,6 +60,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **Two Gemini Flash-Lites, then Gemini 3.8 Flash, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
 - **Checks that code can do aren't left to the prompt.** The AI labels each question, and code checks the mix and drops any that the candidate would ask. If fewer than 8 good ones are left, it goes back with the reason.
+- **No company fact without a source.** The first version let the AI write company facts freely, and it once gave an employee count from nowhere. Now each fact must name one source, and code checks that its numbers and names are really there. If they aren't, the AI gets one chance to fix them, and then the fact is left out. Financial results also need a date. An owner that only undated pages mention is looked at again, because old pages keep a company's old name.
 - **The score is worked out, not guessed.** The AI picks 6 to 8 of the job's main duties and requirements, marks each as met, partly met or missing, and copies proof from the resume. Code checks the proof is really there, lowers "met" to "partly" when a skill is only listed, then counts 1, 0.5 or 0 points, and 0.25 for a skill that is only listed. The year, degree and location are shown separately and not scored. Gaps come only from requirements that aren't met, so they can't contradict the strengths. When everything is met, the brief still names the weakest one to prepare for.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
 - **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit. When it is busy, the older 3.1 Flash-Lite steps in, because 3.8 Flash is slower and the free tier only allows it 20 requests a day.
@@ -85,7 +87,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, interview dates, the calendar file, the schemas, the pushback quotes, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, the company facts, interview dates, the calendar file, the schemas, the pushback quotes, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 

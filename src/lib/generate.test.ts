@@ -189,10 +189,42 @@ describe("a recording", () => {
     const listens = fakeModel("listens", '{"transcript":"I built it"}');
     use(deaf, listens);
     const audio = { mimeType: "audio/webm", data: "AAAA" };
-    const { data, run: info } = await askModels("Write it down", z.object({ transcript: z.string() }), audio);
+    const { data, run: info } = await askModels("Write it down", z.object({ transcript: z.string() }), { audio });
     expect(data).toEqual({ transcript: "I built it" });
     expect(deaf.generate).not.toHaveBeenCalled();
     expect(listens.generate.mock.calls[0][3]).toBe(audio);
     expect(info.errors).toEqual([]);
+  });
+});
+
+describe("company facts", () => {
+  const wrong = { ...aiBrief, company: { ...aiBrief.company, size: { text: "About 900", source: 1 } } };
+
+  it("asks once more, and says what the source doesn't say", async () => {
+    const a = fakeModel("a", JSON.stringify(wrong), good);
+    use(a);
+    const { dossier, run: info } = await run();
+    expect(a.generate.mock.calls[1][0]).toContain("company.size: source 1 doesn't say 900");
+    expect(dossier.company).toEqual(sampleResult.dossier.company);
+    expect(info).toMatchObject({ model: "a", attempts: 2, fellBack: false });
+  });
+
+  it("leaves the fact out when the AI doesn't put it right, and doesn't ask a third time", async () => {
+    const a = fakeModel("a", JSON.stringify(wrong));
+    use(a);
+    const { dossier } = await run();
+    expect(a.generate).toHaveBeenCalledTimes(2);
+    expect(dossier.company).not.toHaveProperty("size");
+    expect(dossier.company).toHaveProperty("owner");
+  });
+
+  it.each([["the second call fails", httpError(429)], ["the second answer isn't JSON", "Sorry"]])("keeps the first brief when %s", async (_name, second) => {
+    const [a, b] = [fakeModel("a", JSON.stringify(wrong), second), fakeModel("b", good)];
+    use(a, b);
+    const { dossier, run: info } = await run();
+    expect(info).toMatchObject({ model: "a", fellBack: false });
+    expect(dossier.role).toBe(sampleResult.dossier.role);
+    expect(dossier.company).not.toHaveProperty("size");
+    expect(b.generate).not.toHaveBeenCalled();
   });
 });

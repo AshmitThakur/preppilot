@@ -7,16 +7,13 @@ import {
   STATUSES,
   type Match,
 } from "./match";
+import { CompanySchema, type Company, type OldCompany } from "./company";
 import { INTERVIEW_STATUSES } from "./interview";
 import { MAX_QUESTIONS, MIN_QUESTIONS, QUESTION_KINDS, questionsProblem } from "./questions";
 
 /** The shape the AI must answer in. `generate.ts` turns it into the Dossier that gets saved. */
 const BriefSchema = z.object({
-  company: z.object({
-    summary: z.string().min(1).describe("What the company does, in 2-3 plain sentences"),
-    customers: z.string().min(1).describe("Who pays the company, in one sentence"),
-    stage: z.string().min(1).describe("Size and stage, e.g. 'Series B, ~400 employees', or 'Not found in research'"),
-  }),
+  company: CompanySchema,
   news: z
     .array(
       z.object({
@@ -85,7 +82,8 @@ export function briefSchema(resumeText: string | null): z.ZodType<AiBrief> {
 }
 
 /** A finished brief, as it is saved and shown. */
-export type Dossier = Omit<AiBrief, "questions" | "requirements" | "weakest" | "eligibility"> & {
+export type Dossier = Omit<AiBrief, "company" | "questions" | "requirements" | "weakest" | "eligibility"> & {
+  company: Company | OldCompany; // older briefs have facts without sources
   questions: string[];
   match: Match | null;
   eligibility?: string[]; // older briefs don't have it

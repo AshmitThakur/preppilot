@@ -7,6 +7,7 @@
 import { writeFileSync } from "node:fs";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { z } from "zod";
+import { companyLines } from "../src/lib/company";
 import { load, loadAll, RESULTS, save, type Saved } from "./files";
 import { JOBS } from "./jobs";
 import { backed } from "./measure";
@@ -98,15 +99,18 @@ For every claim, by its # number, give:
 function claimsOf(r: Saved): Claim[] {
   const job = JOBS.find((j) => j.id === r.jobId)!;
   const everything = `${job.text}\n${r.sources.map((s) => `${s.title}. ${s.snippet}`).join("\n")}`;
-  const { summary, customers, stage } = r.dossier.company;
   return [
     ...r.dossier.news.flatMap((n): Claim[] => {
       const s = r.sources.find((x) => x.n === n.source);
       return s ? [{ jobId: r.jobId, type: "news", source: s.n, claim: n.headline, evidence: `${s.title}. ${s.snippet}`, url: s.url }] : [];
     }),
-    ...[summary, customers, stage]
-      .filter((claim) => !/not found/i.test(claim))
-      .map((claim): Claim => ({ jobId: r.jobId, type: "fact", source: 0, claim, evidence: everything, url: "" })),
+    ...companyLines(r.dossier.company)
+      .filter(({ text }) => !/not found/i.test(text))
+      .map(({ label, text, source }): Claim => {
+        const own = r.sources.find((s) => s.n === source); // older briefs don't say which source
+        const claim = own ? `${label}: ${text}` : text;
+        return { jobId: r.jobId, type: "fact", source: 0, claim, evidence: own ? `${own.title}. ${own.snippet}` : everything, url: own?.url ?? "" };
+      }),
   ];
 }
 

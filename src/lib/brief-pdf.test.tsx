@@ -44,7 +44,8 @@ describe("the PDF", () => {
     const { text, pages } = await read({ ...sampleResult, sources: manySources });
     expect(pages).toBe(1);
     expect(text).toContain("[2] About Acme Pay [3] About Acme Pay"); // the two the news cites
-    expect(text).not.toContain("[4]");
+    expect(text).toContain("a loss of ₹18 crore. [4]");
+    expect(text).not.toContain("[5]");
 
     const tight = await read({ ...withDossier({ role: "You would build features for shop owners. ".repeat(65) }), sources: manySources });
     expect(tight.pages).toBe(1);

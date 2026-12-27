@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { isListPage, isOwnSite, pickNew, pickNews } from "./news";
+import { isListPage, isOwnSite, pickNew, pickNews, pickResults } from "./news";
 
 const now = new Date("2026-12-27T00:00:00Z");
 const page = (url: string, title: string, published_date: string | null = "Fri, 18 Dec 2026 10:00:00 GMT") => ({ url, title, content: "", published_date });
@@ -73,4 +73,31 @@ it("finds only stories the brief doesn't have", () => {
     page("https://www.livemint.com/a", "Cred gets RBI approval to acquire NBFC Newtap", "Sat, 26 Dec 2026 10:00:00 GMT"),
   ];
   expect(pickNew("CRED", pages, known, "2026-12-15", now).map((p) => p.url)).toEqual(["https://www.livemint.com/a"]);
+});
+
+describe("pickResults", () => {
+  const story = (host: string, title: string, date: string, content = "Blinkit made ₹184 crore") => ({ url: `https://${host}/a-${title.length}`, title, content, published_date: date });
+  const titles = (...pages: ReturnType<typeof story>[]) => pickResults("Blinkit", pages, now).map((p) => p.title);
+
+  it("puts the latest results first, and the story with revenue and profit before the others", () => {
+    expect(
+      titles(
+        story("livemint.com", "Eternal Q4 results", "2026-04-28", "Blinkit: revenue ₹17,000 crore, net profit ₹90 crore"),
+        story("cnbctv18.com", "Eternal Q2 results in charts", "2026-10-22"),
+        story("moneycontrol.com", "Eternal Q2 results: profit doubles", "2026-10-21", "Blinkit's parent: revenue ₹24,138 crore, net profit ₹125 crore"),
+      ),
+    ).toEqual(["Eternal Q2 results: profit doubles", "Eternal Q2 results in charts", "Eternal Q4 results"]);
+  });
+
+  it("leaves out old results, share prices, social posts, other companies and stories without numbers", () => {
+    expect(
+      titles(
+        story("livemint.com", "Eternal Q1 results", "2025-05-01"),
+        story("livemint.com", "Eternal share price today: Q2 results", "2026-10-21"),
+        story("linkedin.com", "Blinkit revenue doubles", "2026-10-21"),
+        story("livemint.com", "Zepto revenue doubles", "2026-10-21", "Zepto made ₹500 crore"),
+        story("livemint.com", "Blinkit profit rises", "2026-10-21", "Blinkit did well"),
+      ),
+    ).toEqual([]);
+  });
 });

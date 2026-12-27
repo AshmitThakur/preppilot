@@ -9,7 +9,7 @@ export const sampleResult: DossierResult = {
   createdAt: "2026-12-27T09:00:00Z",
   notes: [],
   sources: [
-    { n: 1, title: "About Acme Pay", url: "https://example.com/about", snippet: "", kind: "overview" },
+    { n: 1, title: "About Acme Pay", url: "https://example.com/about", snippet: "Acme Pay has about 400 employees and has raised a Series B. It is owned by its founders, Asha Rao and Vikram Shah. Rivals include Bharat Till and Kirana Pay.", kind: "overview" },
     {
       n: 2,
       title: "Acme Pay opens an engineering office in Pune",
@@ -26,13 +26,27 @@ export const sampleResult: DossierResult = {
       kind: "news",
       date: "2026-11-18",
     },
+    {
+      n: 4,
+      title: "Acme Pay's revenue grows 40% in FY26",
+      url: "https://example.com/results",
+      snippet: "Acme Pay reported revenue of ₹120 crore in FY26, up 40%. Its loss narrowed to ₹18 crore, founder Asha Rao said.",
+      kind: "results",
+      date: "2026-10-09",
+    },
   ],
   dossier: {
     company: {
-      summary:
-        "Acme Pay makes a payments app for small shops. Shop owners use it to take QR and card payments, send refunds and see the day's sales in one place.",
-      customers: "Small and medium shops, which pay a fee on each card payment.",
-      stage: "Series B, about 400 employees",
+      about: {
+        text: "Acme Pay makes a payments app for small shops. Shop owners use it to take QR and card payments, send refunds and see the day's sales in one place.",
+        source: 1,
+      },
+      owner: { text: "Its founders, Asha Rao and Vikram Shah", source: 1 },
+      stage: { text: "Series B", source: 1 },
+      size: { text: "About 400", source: 1 },
+      customers: { text: "Small and medium shops, which pay a fee on each card payment.", source: 1 },
+      competitors: { text: "Bharat Till, Kirana Pay", source: 1 },
+      results: { text: "Revenue of ₹120 crore in FY26, up 40%, with a loss of ₹18 crore.", source: 4 },
     },
     news: [
       { headline: "Acme Pay opened an engineering office in Pune.", source: 2 },

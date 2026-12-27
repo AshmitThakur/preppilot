@@ -1,5 +1,6 @@
 import type { z } from "zod";
-import { briefSchema, toJsonSchema, type Dossier } from "./schema";
+import { briefSchema, toJsonSchema, type AiBrief, type Dossier } from "./schema";
+import { bestFacts, checkFacts, resultsHeadline } from "./company";
 import { comesFrom, scoreMatch } from "./match";
 import { buildPrompt, buildRetryPrompt } from "./prompt";
 import { askedByCandidate } from "./questions";
@@ -56,12 +57,14 @@ function parseJson(raw: string): unknown {
  * problem goes into the next prompt. If the call itself fails (timeout, HTTP error, dropped
  * connection), there is no answer to correct, so skip straight to the next model. The one
  * exception is a 503 (busy): wait 2 seconds and try that model once more first.
+ * `improve` may find something to correct in a good answer. The model gets one chance to put that right, and
+ * the first answer is kept if the second one goes wrong.
  * The whole chain stops after 90 seconds.
  */
 export async function askModels<T>(
   basePrompt: string,
   schema: z.ZodType<T>,
-  audio?: Audio, // a recording to listen to
+  { audio, improve }: { audio?: Audio; improve?: (data: T) => string | null } = {}, // audio: a recording to listen to
 ): Promise<{ data: T | null; run: ChainRun }> {
   const started = Date.now();
   const deadline = started + TOTAL_MS;
@@ -69,6 +72,11 @@ export async function askModels<T>(
   const errors: string[] = [];
   let attempts = 0;
   let firstModel = true;
+  let spare: T | null = null; // a good answer that `improve` wanted to be better
+  const answer = (data: T, model: string) => ({
+    data,
+    run: { model, attempts, latencyMs: Date.now() - started, fellBack: !firstModel, errors },
+  });
 
   for (const model of MODELS) {
     if (audio && !model.hears) continue;
@@ -83,6 +91,7 @@ export async function askModels<T>(
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
       const timeLeft = deadline - Date.now();
       if (timeLeft < MIN_CALL_MS) {
+        if (spare) return answer(spare, model.name);
         errors.push(`${model.name}: skipped, out of time`);
         break;
       }
@@ -93,6 +102,7 @@ export async function askModels<T>(
         raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(model.timeoutMs, timeLeft)), audio);
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
+        if (spare) return answer(spare, model.name);
         if (isBusy(err) && !waited && attempt < MAX_ATTEMPTS) {
           waited = true;
           await new Promise((resolve) => setTimeout(resolve, BUSY_WAIT_MS));
@@ -106,22 +116,26 @@ export async function askModels<T>(
         json = parseJson(raw);
       } catch {
         errors.push(`${model.name} attempt ${attempt}: invalid JSON`);
+        if (spare) return answer(spare, model.name);
         prompt = buildRetryPrompt(basePrompt, "Your answer was not valid JSON.");
         continue; // it replied, so ask the same model again
       }
 
       const parsed = schema.safeParse(json);
       if (parsed.success) {
-        return {
-          data: parsed.data,
-          run: { model: model.name, attempts, latencyMs: Date.now() - started, fellBack: !firstModel, errors },
-        };
+        const wrong = spare || attempt === MAX_ATTEMPTS ? null : improve?.(parsed.data);
+        if (!wrong) return answer(parsed.data, model.name);
+        spare = parsed.data;
+        errors.push(`${model.name} attempt ${attempt}: ${wrong.replaceAll("\n", "; ")}`);
+        prompt = buildRetryPrompt(basePrompt, wrong);
+        continue;
       }
       const problem = parsed.error.issues
         .slice(0, 8)
         .map((i) => `${i.path.join(".") || "(root)"}: ${i.message}`)
         .join("\n");
       errors.push(`${model.name} attempt ${attempt}: schema mismatch`);
+      if (spare) return answer(spare, model.name);
       prompt = buildRetryPrompt(basePrompt, `The JSON did not match the schema:\n${problem}`);
     }
     firstModel = false;
@@ -132,14 +146,26 @@ export async function askModels<T>(
 
 /** Makes the brief: the fallback chain, then the template if every model fails. */
 export async function generateDossier(input: Input): Promise<{ dossier: Dossier; run: RunInfo }> {
-  const { data, run } = await askModels(buildPrompt(input), briefSchema(input.resumeText));
+  const factsOf = (brief: AiBrief) => checkFacts(brief.company, input.sources, input.company);
+  let firstTry: ReturnType<typeof factsOf> | null = null;
+  const { data, run } = await askModels(buildPrompt(input), briefSchema(input.resumeText), {
+    improve(brief) {
+      firstTry = factsOf(brief);
+      const { problems } = firstTry;
+      if (!problems.length) return null;
+      return `These company facts aren't backed by their source. Use only names and numbers from one source, or leave the text empty:\n${problems.join("\n")}`;
+    },
+  });
 
   // Every model failed: a basic brief built from the research alone, so the user still gets something.
   if (!data) return { dossier: templateDossier(input), run: { ...run, model: "template" } };
 
   const { requirements, weakest, ...brief } = data;
+  const facts = factsOf(data);
   const dossier = {
     ...brief,
+    // Leave out every company fact that its source doesn't back up.
+    company: { ...resultsHeadline(input.sources), ...bestFacts(firstTry ?? facts, facts) },
     // Drop news that doesn't cite one of the recent news pages we found: it may be old or made up.
     news: data.news.filter((item) => input.sources.some((source) => source.n === item.source && source.kind === "news")),
     // Same for who can apply: only keep what the job description really says.
