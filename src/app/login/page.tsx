@@ -1,0 +1,66 @@
+"use client";
+
+import { useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const [email, setEmail] = useState("");
+  const [status, setStatus] = useState<"idle" | "sending" | "sent" | "error">("idle");
+  const [message, setMessage] = useState("");
+
+  async function sendLink(e: React.FormEvent) {
+    e.preventDefault();
+    setStatus("sending");
+    const supabase = createClient();
+    const { error } = await supabase.auth.signInWithOtp({
+      email,
+      options: { emailRedirectTo: `${window.location.origin}/auth/callback` },
+    });
+    if (error) {
+      setStatus("error");
+      setMessage(error.message);
+    } else {
+      setStatus("sent");
+    }
+  }
+
+  return (
+    <main className="flex flex-1 items-center justify-center px-5 py-16">
+      <div className="w-full max-w-md">
+        <h1 className="font-serif text-4xl font-semibold tracking-tight">PrepPilot</h1>
+        <p className="mt-3 text-muted">
+          Paste a job description. Get a one-page brief on the company, the role, and what they&apos;ll ask you.
+        </p>
+
+        {status === "sent" ? (
+          <div className="mt-8 rounded-lg border border-rule bg-sheet p-5">
+            <p className="font-medium">Check your inbox.</p>
+            <p className="mt-1 text-sm text-muted">
+              We sent a sign-in link to {email}. Open it on this device.
+            </p>
+          </div>
+        ) : (
+          <form onSubmit={sendLink} className="mt-8 space-y-3">
+            <label htmlFor="email" className="block text-sm font-medium">Email</label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+              className="w-full rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
+            />
+            <button
+              disabled={status === "sending"}
+              className="w-full rounded-md bg-accent px-4 py-2.5 font-medium text-white disabled:opacity-60"
+            >
+              {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
+            </button>
+            {status === "error" ? <p className="text-sm text-warn">{message}</p> : null}
+          </form>
+        )}
+      </div>
+    </main>
+  );
+}

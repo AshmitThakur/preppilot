@@ -1,0 +1,64 @@
+# PrepPilot
+
+Paste a job description. Get a one-page brief on the company, the role, and what they'll ask you.
+
+**Live demo:** _coming soon_ · **1-minute video:** _coming soon_
+
+## What it does
+
+Sign in, enter a company and a job description, optionally upload your resume, and in about a minute you get a brief with six sections:
+
+1. Company in brief
+2. Recent news, each linked to its source
+3. The role, in plain words
+4. Likely interview questions, tailored to your resume
+5. Resume match: a score out of 10, strengths and gaps
+6. Questions to ask the interviewer
+
+Briefs are saved to your history and download as a PDF.
+
+## How it works
+
+```
+Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
+                                         ^                       |
+                                         |  invalid / error      | valid
+                                    Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
+                         (retry x2, then Groq, then a template)
+```
+
+| Step | File | What it does |
+| --- | --- | --- |
+| Research | `src/lib/research.ts` | Two Tavily searches (overview + news), merged into numbered sources |
+| Prompt | `src/lib/prompt.ts` | Gives the model only the research, the job description and the resume, plus the JSON Schema |
+| Models | `src/lib/models.ts` | Gemini (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
+| Fallback chain | `src/lib/generate.ts` | Up to 3 attempts per model, errors fed back into the retry prompt; outages skip to the next model |
+| Validation | `src/lib/schema.ts` | Zod schema for the whole dossier; also exported as JSON Schema for the model |
+| Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
+| Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
+| API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
+
+## Design decisions
+
+- **Gemini first, Groq second, a template last.** Free tiers rate-limit, and a demo that crashes on a 429 looks broken. The user always gets a brief.
+- **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
+- **Outages vs bad answers.** A timeout or HTTP error moves straight to the next model; a malformed answer is retried on the same model.
+- **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
+- **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
+
+## Run locally
+
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill in your keys.
+3. In Supabase, open **SQL Editor**, paste `supabase/migrations/001_init.sql` and run it.
+4. In Supabase, **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs.
+5. `npm run dev` and open http://localhost:3000.
+
+## Tech
+
+Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Zod.
+
+## What I'd do next
+
+- Stream progress from the server instead of a timed progress list
+- A voice mock interviewer that uses the brief as context

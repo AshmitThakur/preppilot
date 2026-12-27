@@ -1,0 +1,14 @@
+import type { Dossier } from "./schema";
+import type { Source } from "./research";
+import type { RunInfo } from "./generate";
+
+/** What /api/dossier returns, and what a saved dossier page renders. */
+export type DossierResult = {
+  id: string | null;
+  company: string;
+  dossier: Dossier;
+  sources: Source[];
+  run?: RunInfo;
+  notes: string[];
+  createdAt?: string;
+};

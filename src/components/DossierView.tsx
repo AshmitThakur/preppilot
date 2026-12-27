@@ -1,0 +1,147 @@
+import type { DossierResult } from "@/lib/types";
+import { PrintButton } from "./PrintButton";
+
+function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-rule pt-5 break-inside-avoid">
+      <h2 className="font-serif text-lg font-semibold">
+        <span className="mr-2 text-accent">{n}.</span>
+        {title}
+      </h2>
+      <div className="mt-2 space-y-2 text-[15px] leading-relaxed">{children}</div>
+    </section>
+  );
+}
+
+export function DossierView({ result }: { result: DossierResult }) {
+  const { company, dossier, sources, notes, run, createdAt } = result;
+  const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
+  const date = createdAt ? new Date(createdAt) : new Date();
+
+  return (
+    <article className="print-sheet mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-8 shadow-sm">
+      <header className="flex items-start justify-between gap-4">
+        <div>
+          <p className="text-xs uppercase tracking-[0.18em] text-muted">Interview brief</p>
+          <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight">{company}</h1>
+          <p className="mt-1 text-sm text-muted">
+            {date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
+          </p>
+        </div>
+        <PrintButton />
+      </header>
+
+      {notes.length ? (
+        <div className="no-print mt-5 rounded-md bg-warn-soft px-4 py-3 text-sm text-warn">
+          {notes.map((note) => (
+            <p key={note}>{note}</p>
+          ))}
+        </div>
+      ) : null}
+
+      <div className="mt-6 space-y-6">
+        <Section n={1} title="Company in brief">
+          <p>{dossier.company.summary}</p>
+          <p>
+            <span className="font-medium">Customers: </span>
+            {dossier.company.customers}
+          </p>
+          <p>
+            <span className="font-medium">Size and stage: </span>
+            {dossier.company.stage}
+          </p>
+        </Section>
+
+        <Section n={2} title="Recent news">
+          {dossier.news.length ? (
+            <ul className="list-disc space-y-1 pl-5">
+              {dossier.news.map((item) => {
+                const src = sourceByNumber.get(item.source);
+                return (
+                  <li key={item.headline}>
+                    {item.headline}{" "}
+                    {src ? (
+                      <a href={src.url} target="_blank" rel="noreferrer" className="text-accent">
+                        [{src.n}]
+                      </a>
+                    ) : null}
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <p className="text-muted">No recent news found.</p>
+          )}
+        </Section>
+
+        <Section n={3} title="The role">
+          <p>{dossier.role}</p>
+        </Section>
+
+        <Section n={4} title="Likely questions">
+          <ol className="list-decimal space-y-1 pl-5">
+            {dossier.questions.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ol>
+        </Section>
+
+        <Section n={5} title="Resume match">
+          {dossier.match ? (
+            <>
+              <p>
+                <span className="font-serif text-2xl font-semibold text-accent">{dossier.match.score}</span>
+                <span className="text-muted"> / 10</span>
+              </p>
+              <div className="grid gap-4 sm:grid-cols-2">
+                <div>
+                  <p className="font-medium">Strengths</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">
+                    {dossier.match.strengths.map((s) => (
+                      <li key={s}>{s}</li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <p className="font-medium">Gaps</p>
+                  <ul className="mt-1 list-disc space-y-1 pl-5">
+                    {dossier.match.gaps.map((g) => (
+                      <li key={g}>{g}</li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </>
+          ) : (
+            <p className="text-muted">Upload a resume to see how well it matches this role.</p>
+          )}
+        </Section>
+
+        <Section n={6} title="Questions to ask them">
+          <ul className="list-disc space-y-1 pl-5">
+            {dossier.askThem.map((q) => (
+              <li key={q}>{q}</li>
+            ))}
+          </ul>
+        </Section>
+
+        {sources.length ? (
+          <footer className="border-t border-rule pt-4 text-xs text-muted">
+            <p className="font-medium text-ink">Sources</p>
+            <ol className="mt-1 space-y-0.5">
+              {sources.map((s) => (
+                <li key={s.n}>
+                  [{s.n}]{" "}
+                  <a href={s.url} target="_blank" rel="noreferrer" className="underline-offset-2 hover:underline">
+                    {s.title}
+                  </a>
+                </li>
+              ))}
+            </ol>
+          </footer>
+        ) : null}
+      </div>
+    </article>
+  );
+}

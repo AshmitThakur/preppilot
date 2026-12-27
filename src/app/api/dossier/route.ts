@@ -1,0 +1,74 @@
+import { createClient } from "@/lib/supabase/server";
+import { DossierRequestSchema } from "@/lib/schema";
+import { research } from "@/lib/research";
+import { readResume } from "@/lib/resume";
+import { generateDossier } from "@/lib/generate";
+
+// Model calls can take a while; allow up to 2 minutes on Vercel.
+export const maxDuration = 120;
+
+/**
+ * POST /api/dossier  (multipart form: company, jobDescription, resume?)
+ * Pipeline: check user -> validate input -> research -> generate (with fallbacks) -> save.
+ */
+export async function POST(request: Request) {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return Response.json({ error: "Please sign in again." }, { status: 401 });
+
+  const form = await request.formData();
+  const input = DossierRequestSchema.safeParse({
+    company: form.get("company"),
+    jobDescription: form.get("jobDescription"),
+  });
+  if (!input.success) {
+    return Response.json({ error: input.error.issues[0]?.message ?? "Check the form." }, { status: 400 });
+  }
+  const { company, jobDescription } = input.data;
+
+  const notes: string[] = [];
+
+  // Resume is optional; a bad file is a note, not a failure.
+  let resumeText: string | null = null;
+  const resume = form.get("resume");
+  if (resume instanceof File && resume.size > 0) {
+    const read = await readResume(resume);
+    resumeText = read.text;
+    if (read.problem) notes.push(read.problem);
+  }
+
+  const { sources, ok: researchOk } = await research(company);
+  if (!researchOk) notes.push("Live research was unavailable, so company facts and news may be missing.");
+
+  const { dossier, run } = await generateDossier({ company, jobDescription, resumeText, sources });
+  if (run.errors.length) console.warn("model problems:", run.errors);
+  if (run.model === "template") notes.push("Every AI model failed, so this is a basic version of the brief.");
+
+  // Save the dossier and its run log. Row-level security ties both rows to this user.
+  let id: string | null = null;
+  const { data: saved, error: saveError } = await supabase
+    .from("dossiers")
+    .insert({ company, job_description: jobDescription, content: dossier, sources, notes })
+    .select("id")
+    .single();
+
+  if (saveError) {
+    console.error("save dossier failed:", saveError.message);
+    notes.push("Couldn't save this brief to your history.");
+  } else {
+    id = saved.id;
+    const { error: runError } = await supabase.from("runs").insert({
+      dossier_id: id,
+      model: run.model,
+      attempts: run.attempts,
+      latency_ms: run.latencyMs,
+      fell_back: run.fellBack,
+      errors: run.errors,
+    });
+    if (runError) console.error("save run failed:", runError.message);
+  }
+
+  return Response.json({ id, company, dossier, sources, run, notes });
+}
