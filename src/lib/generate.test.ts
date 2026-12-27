@@ -107,6 +107,16 @@ describe("fallback chain", () => {
     expect((await run()).run).toMatchObject({ model: "b", attempts: 3 });
   });
 
+  it("stops after 90 seconds, so there is still time for the template", async () => {
+    const slow = fakeModel("slow", "nope");
+    slow.generate.mockImplementation(() => new Promise((resolve) => setTimeout(() => resolve("nope"), 29_000)));
+    use(slow, { ...slow, name: "slow too" });
+    const { run: info } = await run();
+    expect(info.model).toBe("template");
+    expect(info.latencyMs).toBeLessThanOrEqual(90_000);
+    expect(info.errors.at(-1)).toBe("slow too: skipped, out of time");
+  });
+
   it("skips a model that has no key", async () => {
     const a = { ...fakeModel("a", good), available: () => false };
     use(a, fakeModel("b", good));

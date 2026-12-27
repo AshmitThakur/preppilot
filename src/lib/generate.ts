@@ -8,6 +8,9 @@ import type { Source } from "./research";
 const TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 3; // first try + 2 retries per model
 const BUSY_WAIT_MS = 2_000;
+// The server is stopped after 2 minutes, so leave time for the search, the template and saving.
+const TOTAL_MS = 90_000;
+const MIN_CALL_MS = 5_000; // not worth asking with less time than this
 
 /** How one trip through the fallback chain went. `model` is null when every model failed. */
 type ChainRun = {
@@ -52,12 +55,14 @@ function parseJson(raw: string): unknown {
  * problem goes into the next prompt. If the call itself fails (timeout, HTTP error, dropped
  * connection), there is no answer to correct, so skip straight to the next model. The one
  * exception is a 503 (busy): wait 2 seconds and try that model once more first.
+ * The whole chain stops after 90 seconds.
  */
 export async function askModels<T>(
   basePrompt: string,
   schema: z.ZodType<T>,
 ): Promise<{ data: T | null; run: ChainRun }> {
   const started = Date.now();
+  const deadline = started + TOTAL_MS;
   const jsonSchema = toJsonSchema(schema);
   const errors: string[] = [];
   let attempts = 0;
@@ -73,11 +78,16 @@ export async function askModels<T>(
     let prompt = basePrompt;
     let waited = false;
     for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
+      const timeLeft = deadline - Date.now();
+      if (timeLeft < MIN_CALL_MS) {
+        errors.push(`${model.name}: skipped, out of time`);
+        break;
+      }
       attempts++;
 
       let raw: string;
       try {
-        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(TIMEOUT_MS));
+        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(TIMEOUT_MS, timeLeft)));
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
         if (isBusy(err) && !waited && attempt < MAX_ATTEMPTS) {
