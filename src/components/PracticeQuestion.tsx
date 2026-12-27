@@ -31,7 +31,7 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
 
   return (
     <details className="no-print">
-      <summary className="w-fit cursor-pointer text-sm text-accent">Practice</summary>
+      <summary className="w-fit cursor-pointer py-1.5 pr-3 text-sm text-accent">Practice</summary>
       <form onSubmit={submit} className="mb-4 mt-2 space-y-2">
         <textarea
           aria-label={`Your answer to: ${question}`}

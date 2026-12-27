@@ -88,7 +88,7 @@ export default function LoginPage() {
         )}
 
         <p className="mt-8">
-          <Link href="/sample" className="text-accent underline underline-offset-4">See a sample brief</Link>
+          <Link href="/sample" className="inline-block py-2 text-accent underline underline-offset-4">See a sample brief</Link>
         </p>
       </div>
     </main>
