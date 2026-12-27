@@ -3,6 +3,7 @@ import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
 import { PracticeQuestion } from "./PracticeQuestion";
 import { PrintButton } from "./PrintButton";
+import { ResumeMatch } from "./ResumeMatch";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -107,27 +108,7 @@ export function DossierView({ result }: { result: DossierResult }) {
 
           <Section id="match" title="Resume match">
             {dossier.match ? (
-              <>
-                <p className="font-semibold">{dossier.match.score} out of 10</p>
-                <div className="grid gap-4 sm:grid-cols-2 print:grid-cols-2">
-                  <div>
-                    <h3 className="font-semibold">Strengths</h3>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {dossier.match.strengths.map((s, i) => (
-                        <li key={i}>{s}</li>
-                      ))}
-                    </ul>
-                  </div>
-                  <div>
-                    <h3 className="font-semibold">Gaps</h3>
-                    <ul className="mt-1 list-disc space-y-1 pl-5">
-                      {dossier.match.gaps.map((g, i) => (
-                        <li key={i}>{g}</li>
-                      ))}
-                    </ul>
-                  </div>
-                </div>
-              </>
+              <ResumeMatch match={dossier.match} />
             ) : (
               <p className="text-muted">No resume match in this brief. To get one, add your resume when you make a brief.</p>
             )}

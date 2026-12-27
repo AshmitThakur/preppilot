@@ -1,3 +1,4 @@
+import { scoreMatch } from "./match";
 import type { DossierResult } from "./types";
 
 /** A finished brief for a made-up company, so visitors can see the result without signing in. */
@@ -39,11 +40,13 @@ export const sampleResult: DossierResult = {
       "Tell me about a time a code review changed your mind.",
       "Shop owners say they can't find old refunds in the app. How would you work out what to fix?",
     ],
-    match: {
-      score: 7,
-      strengths: ["Built and shipped two React projects", "Comfortable with SQL and Postgres", "Writes tests for own code"],
-      gaps: ["No experience with payments", "Has only used Node in small projects"],
-    },
+    match: scoreMatch([
+      { requirement: "React", proof: "Built an expense tracker in React, used by 40 students", status: "met", gap: "" },
+      { requirement: "Node", proof: "Small Node API for a college project", status: "partly", gap: "Has only used Node in small projects" },
+      { requirement: "SQL", proof: "Designed the Postgres tables and wrote the reports", status: "met", gap: "" },
+      { requirement: "Testing", proof: "Wrote 60 tests with Vitest", status: "met", gap: "" },
+      { requirement: "Payments", proof: "", status: "missing", gap: "No experience with payments" },
+    ]),
     askThem: [
       "What would a good first month look like for an intern?",
       "How do you test changes that move real money?",

@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateDossier } from "./generate";
 import { MODELS, type Model } from "./models";
 import { sampleResult } from "./sample";
-import { aiBrief, aiBriefNoResume } from "./test-brief";
+import { aiBrief, aiBriefNoResume, resumeText } from "./test-brief";
 
 // Swap the real AI models for pretend ones, so no test ever calls the internet.
 vi.mock("./models", () => ({ MODELS: [] }));
 
-const input = { company: "Acme Pay", jobDescription: "Build things", resumeText: "My resume", sources: sampleResult.sources };
+const input = { company: "Acme Pay", jobDescription: "Build things", resumeText, sources: sampleResult.sources };
 const good = JSON.stringify(aiBrief);
 const withoutRole = JSON.stringify({ ...aiBrief, role: undefined });
 
@@ -157,8 +157,21 @@ describe("fallback chain", () => {
     expect((await run()).dossier.questions).toEqual(sampleResult.dossier.questions);
   });
 
-  it("removes the resume match when there was no resume", async () => {
-    use(fakeModel("a", JSON.stringify({ ...aiBriefNoResume, match: aiBrief.match })));
+  it("works out the score itself, whatever the AI says", async () => {
+    use(fakeModel("a", JSON.stringify({ ...aiBrief, score: 10, match: { score: 10 } })));
+    expect((await run()).dossier.match).toEqual(sampleResult.dossier.match);
+  });
+
+  it("sends made-up proof back with the reason", async () => {
+    const madeUp = aiBrief.requirements?.map((r) => ({ ...r, proof: "Ran a bank for ten years" }));
+    const a = fakeModel("a", JSON.stringify({ ...aiBrief, requirements: madeUp }), good);
+    use(a);
+    expect((await run()).run.attempts).toBe(2);
+    expect(a.generate.mock.calls[1][0]).toContain("its proof isn't in the resume");
+  });
+
+  it("has no resume match when there was no resume", async () => {
+    use(fakeModel("a", JSON.stringify({ ...aiBriefNoResume, requirements: aiBrief.requirements })));
     expect((await run({ resumeText: null })).dossier.match).toBeNull();
   });
 });

@@ -1,14 +1,14 @@
 import { describe, expect, it } from "vitest";
 import { briefSchema, DossierRequestSchema, FeedbackSchema, PracticeRequestSchema, toJsonSchema } from "./schema";
-import { aiBrief, aiBriefNoResume } from "./test-brief";
+import { aiBrief, aiBriefNoResume, resumeText } from "./test-brief";
 
 describe("briefSchema", () => {
   it("accepts a complete brief", () => {
-    expect(briefSchema(true).safeParse(aiBrief).success).toBe(true);
+    expect(briefSchema(resumeText).safeParse(aiBrief).success).toBe(true);
   });
 
   it("accepts a brief with no resume match and no news", () => {
-    expect(briefSchema(false).safeParse({ ...aiBriefNoResume, news: [] }).success).toBe(true);
+    expect(briefSchema(null).safeParse({ ...aiBriefNoResume, news: [] }).success).toBe(true);
   });
 
   it.each([
@@ -16,18 +16,23 @@ describe("briefSchema", () => {
     ["an empty role", { role: "" }],
     ["too few questions", { questions: aiBrief.questions.slice(1) }],
     ["a bad mix of questions", { questions: aiBrief.questions.map((q) => ({ ...q, kind: "role" })) }],
-    ["a score above 10", { match: { score: 11, strengths: [], gaps: [] } }],
+    ["no requirements", { requirements: undefined }],
+    ["proof that isn't in the resume", { requirements: aiBrief.requirements?.map((r) => ({ ...r, proof: "Ran a bank" })) }],
     ["a news source that isn't a whole number", { news: [{ headline: "News", source: 1.5 }] }],
   ])("rejects %s", (_name, change) => {
-    expect(briefSchema(true).safeParse({ ...aiBrief, ...change }).success).toBe(false);
+    expect(briefSchema(resumeText).safeParse({ ...aiBrief, ...change }).success).toBe(false);
   });
 });
 
 describe("toJsonSchema", () => {
   it("lists every section and leaves out the $schema link", () => {
-    const json = toJsonSchema(briefSchema(true));
+    const json = toJsonSchema(briefSchema(resumeText));
     expect(json).not.toHaveProperty("$schema");
-    expect(json.required).toEqual(["company", "news", "role", "questions", "match", "askThem"]);
+    expect(json.required).toEqual(["company", "news", "role", "questions", "askThem", "requirements"]);
+  });
+
+  it("doesn't ask about requirements without a resume", () => {
+    expect(toJsonSchema(briefSchema(null)).properties).not.toHaveProperty("requirements");
   });
 });
 

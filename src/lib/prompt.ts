@@ -24,7 +24,7 @@ Research (numbered sources):
 ${sourceList}
 
 Candidate resume:
-${resumeText ?? "(none given; set \"match\" to null)"}
+${resumeText ?? "(none given)"}
 
 Rules:
 - Use only facts found in the research or the job description. Never invent numbers, funding, or news.
@@ -38,12 +38,16 @@ Rules:
 ${
   resumeText
     ? `- Ask about a resume project on its own terms. Only connect it to this company or role when the link is obvious.
-  If a project doesn't fit, leave it out.`
+  If a project doesn't fit, leave it out.
+- "requirements" are the job's 4 to 6 main requirements, each a different skill or kind of experience. Skip anything a
+  resume can't show, like a start date. Read the whole resume for each one, including projects and studies, and count
+  things that amount to the same skill (Postgres proves SQL). Copy the single strongest proof word for word. Only then
+  decide between met, partly and missing. Never call something a gap if the resume shows it.`
     : `- There is no resume, so don't write questions of kind "resume" or guess what the candidate has done.`
 }
 - Plain, specific language. No hype words like "revolutionary" or "cutting-edge".
 - Return ONLY valid JSON matching this JSON Schema, with no extra text:
-${JSON.stringify(toJsonSchema(briefSchema(resumeText !== null)))}`;
+${JSON.stringify(toJsonSchema(briefSchema(resumeText)))}`;
 }
 
 type FeedbackInput = { company: string; role: string; question: string; answer: string };
