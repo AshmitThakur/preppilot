@@ -1,3 +1,4 @@
+import { formatDate } from "@/lib/date";
 import type { DossierResult } from "@/lib/types";
 import { PracticeQuestion } from "./PracticeQuestion";
 import { PrintButton } from "./PrintButton";
@@ -24,7 +25,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{company}</h1>
           <p className="mt-1 text-sm text-muted">
-            Interview brief, {date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            Interview brief, {formatDate(date, "long")}
             {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
           </p>
         </div>

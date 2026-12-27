@@ -34,7 +34,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 | # | Problem | How I know | Status |
 | --- | --- | --- | --- |
 | 15 | **One failed search throws away the other.** | Read `research.ts`. | Fixed |
-| 16 | **Dates can be a day behind.** The server uses UTC, so a brief made at 1 am in India shows yesterday's date. | Read the date code. | Open |
+| 16 | **Dates can be a day behind.** The server uses UTC, so a brief made at 1 am in India shows yesterday's date. | Read the date code. | Fixed |
 | 17 | **Links are hard to tap on a phone.** Menu links and "Practice" are 20px tall. The accessibility minimum is 24px. | Measured in the browser. | Open |
 | 18 | **Small leftovers.** The template asks about interns for every job, repeated questions confuse React, and Gemini has retired the `temperature` setting. | Read the code and Google's docs. | Open |
 

@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { formatDate } from "@/lib/date";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/Header";
 import { PageLoading } from "@/components/PageLoading";
@@ -39,7 +40,7 @@ async function HistoryList() {
                 <Link href={`/dossier/${d.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-paper">
                   <span className="wrap-anywhere font-medium">{d.company}</span>
                   <span className="shrink-0 text-sm text-muted">
-                    {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
+                    {formatDate(new Date(d.created_at), "short")}
                   </span>
                 </Link>
               </li>
