@@ -1,4 +1,4 @@
-import { createServerClient } from "@supabase/ssr";
+import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -8,7 +8,9 @@ import { NextResponse, type NextRequest } from "next/server";
  *    still verify the user themselves, and the database enforces row-level security).
  */
 export async function proxy(request: NextRequest) {
-  let response = NextResponse.next({ request });
+  // What Supabase wants added to the reply after it renews a session.
+  const newCookies: { name: string; value: string; options: CookieOptions }[] = [];
+  const newHeaders: Record<string, string> = {};
 
   const supabase = createServerClient(
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -18,12 +20,10 @@ export async function proxy(request: NextRequest) {
         getAll() {
           return request.cookies.getAll();
         },
-        setAll(cookiesToSet) {
+        setAll(cookiesToSet, headers) {
           cookiesToSet.forEach(({ name, value }) => request.cookies.set(name, value));
-          response = NextResponse.next({ request });
-          cookiesToSet.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
-          );
+          newCookies.push(...cookiesToSet);
+          Object.assign(newHeaders, headers);
         },
       },
     },
@@ -33,16 +33,23 @@ export async function proxy(request: NextRequest) {
     data: { user },
   } = await supabase.auth.getUser();
 
+  /** Adds the renewed session, plus the "never cache this" headers that keep it private. */
+  function withSession(response: NextResponse) {
+    newCookies.forEach(({ name, value, options }) => response.cookies.set(name, value, options));
+    Object.entries(newHeaders).forEach(([key, value]) => response.headers.set(key, value));
+    return response;
+  }
+
   const path = request.nextUrl.pathname;
   const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path === "/sample";
 
   if (!user && !isPublic && !path.startsWith("/api")) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
-    return NextResponse.redirect(url);
+    return withSession(NextResponse.redirect(url));
   }
 
-  return response;
+  return withSession(NextResponse.next({ request }));
 }
 
 export const config = {
