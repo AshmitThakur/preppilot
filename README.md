@@ -17,7 +17,7 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 
 You can also practise: write an answer to any likely question and get feedback on it.
 
-Briefs are saved to your history and download as a PDF.
+Briefs are saved to your history and download as a PDF. The `/sample` page shows a finished brief without signing in.
 
 ## How it works
 

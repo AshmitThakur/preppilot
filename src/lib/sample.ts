@@ -1,0 +1,45 @@
+import type { DossierResult } from "./types";
+
+/** A finished brief for a made-up company, so visitors can see the result without signing in. */
+export const sampleResult: DossierResult = {
+  id: null,
+  company: "Acme Pay",
+  createdAt: "2026-12-27T09:00:00Z",
+  notes: [],
+  sources: [
+    { n: 1, title: "About Acme Pay", url: "https://example.com/about", snippet: "" },
+    { n: 2, title: "Acme Pay opens an engineering office in Pune", url: "https://example.com/pune-office", snippet: "" },
+    { n: 3, title: "Acme Pay lets shops refund QR payments", url: "https://example.com/qr-refunds", snippet: "" },
+  ],
+  dossier: {
+    company: {
+      summary:
+        "Acme Pay makes a payments app for small shops. Shop owners use it to take QR and card payments, send refunds and see the day's sales in one place.",
+      customers: "Small and medium shops, which pay a fee on each card payment.",
+      stage: "Series B, about 400 employees",
+    },
+    news: [
+      { headline: "Acme Pay opened an engineering office in Pune.", source: 2 },
+      { headline: "Shops can now refund QR payments from the app.", source: 3 },
+    ],
+    role: "You would build features for the dashboard that shop owners use, mostly in React and Node. Expect to pick up small tickets, write tests for them and get your code reviewed by a senior engineer. Part of the job is fixing bugs that the support team passes on.",
+    questions: [
+      "A shop owner taps Refund twice by accident. How would you make sure the customer is only paid back once?",
+      "Your resume mentions a React expense tracker. How did you manage its state, and what would you change now?",
+      "What happens between a customer scanning a QR code and the shop seeing the payment?",
+      "The sales page takes eight seconds to load for one shop. How would you find out why?",
+      "Tell me about a bug that took you a long time to find.",
+      "You have one hour to test a new refund button. What do you test first?",
+    ],
+    match: {
+      score: 7,
+      strengths: ["Built and shipped two React projects", "Comfortable with SQL and Postgres", "Writes tests for own code"],
+      gaps: ["No experience with payments", "Has only used Node in small projects"],
+    },
+    askThem: [
+      "What would a good first month look like for an intern?",
+      "How do you test changes that move real money?",
+      "What do shop owners complain about most right now?",
+    ],
+  },
+};

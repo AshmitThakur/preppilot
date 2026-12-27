@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
@@ -77,6 +78,10 @@ export default function LoginPage() {
             {status === "error" ? <p className="text-sm text-warn">{message}</p> : null}
           </form>
         )}
+
+        <p className="mt-8">
+          <Link href="/sample" className="text-accent underline underline-offset-4">See a sample brief</Link>
+        </p>
       </div>
     </main>
   );
