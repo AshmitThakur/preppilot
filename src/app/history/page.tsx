@@ -36,9 +36,9 @@ async function HistoryList() {
           <ul className="mt-6 divide-y divide-rule rounded-lg border border-rule bg-sheet">
             {dossiers.map((d) => (
               <li key={d.id}>
-                <Link href={`/dossier/${d.id}`} className="flex items-center justify-between px-5 py-4 hover:bg-paper">
-                  <span className="font-medium">{d.company}</span>
-                  <span className="text-sm text-muted">
+                <Link href={`/dossier/${d.id}`} className="flex items-center justify-between gap-4 px-5 py-4 hover:bg-paper">
+                  <span className="wrap-anywhere font-medium">{d.company}</span>
+                  <span className="shrink-0 text-sm text-muted">
                     {new Date(d.created_at).toLocaleDateString("en-IN", { day: "numeric", month: "short", year: "numeric" })}
                   </span>
                 </Link>

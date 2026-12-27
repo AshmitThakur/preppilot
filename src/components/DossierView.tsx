@@ -19,7 +19,7 @@ export function DossierView({ result }: { result: DossierResult }) {
   const date = createdAt ? new Date(createdAt) : new Date();
 
   return (
-    <article className="print-sheet mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
+    <article className="print-sheet wrap-anywhere mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
       <header className="flex items-start justify-between gap-4">
         <div>
           <h1 className="text-3xl font-semibold tracking-tight">{company}</h1>
