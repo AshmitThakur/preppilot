@@ -129,13 +129,16 @@ export function DossierForm() {
         <button className="btn-main w-full text-lg sm:w-auto">Make my brief</button>
       </form>
 
-      <aside className="lg:pt-20">
-        <h2 className="font-semibold">What you&apos;ll get</h2>
-        <ul className="mt-2">
-          {SECTIONS.map((section) => (
-            <li key={section} className="border-t border-rule py-2.5 text-muted">{section}</li>
+      <aside className="self-start overflow-hidden rounded-xl bg-sheet lg:mt-20">
+        <h2 className="bg-mark px-5 py-2 font-mono text-sm text-on-mark">What you get</h2>
+        <ol className="divide-y divide-rule px-5 py-1">
+          {SECTIONS.map((section, i) => (
+            <li key={section} className="flex gap-3 py-3">
+              <span aria-hidden className="shrink-0 font-mono text-sm leading-6 text-muted">{String(i + 1).padStart(2, "0")}</span>
+              {section}
+            </li>
           ))}
-        </ul>
+        </ol>
       </aside>
     </div>
   );

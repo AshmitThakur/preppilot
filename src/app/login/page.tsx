@@ -4,6 +4,7 @@ import { Suspense, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { Header } from "@/components/Header";
 
 /** /auth/callback sends people here with ?error=link when their sign-in link didn't work. */
 function LinkError() {
@@ -46,28 +47,28 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex flex-1 items-center justify-center px-5 py-16">
-      <div className="w-full max-w-md">
-        <h1 className="headline text-4xl">PrepPilot</h1>
-        <p className="mt-3 text-muted">
-          Paste a job description. Get a one-page brief on the company, the role, and what they&apos;ll ask you.
-        </p>
+    <>
+      <Header />
+      <main className="mx-auto w-full max-w-md flex-1 px-5 py-12 sm:py-20">
+        <h1 className="headline text-4xl sm:text-5xl">Sign in</h1>
+        <p className="mt-3 text-lg">We email you a link. No password needed.</p>
 
         {status === "sent" ? (
-          <div className="mt-8 rounded-lg border border-rule bg-sheet p-5">
-            <p className="font-medium">Check your inbox.</p>
-            <p className="mt-1 text-sm text-muted">
-              We sent a sign-in link to {email}. Open it in this same browser.
+          <div role="status" className="wrap-anywhere mt-8 overflow-hidden rounded-xl bg-sheet">
+            <p className="bg-mark px-5 py-2 font-mono text-sm text-on-mark">Link sent</p>
+            <p className="p-5">
+              <span className="font-semibold">Check your inbox.</span> We sent a sign-in link to {email}. Open it in this
+              same browser.
             </p>
           </div>
         ) : (
-          <form onSubmit={sendLink} className="mt-8 space-y-3">
+          <form onSubmit={sendLink} className="mt-8 space-y-4">
             {status === "idle" ? (
               <Suspense fallback={null}>
                 <LinkError />
               </Suspense>
             ) : null}
-            <label htmlFor="email" className="block text-sm font-medium">Email</label>
+            <label htmlFor="email" className="mb-1.5 block font-semibold">Email</label>
             <input
               id="email"
               type="email"
@@ -79,7 +80,7 @@ export default function LoginPage() {
             />
             <button
               disabled={status === "sending"}
-              className="btn-main w-full"
+              className="btn-main w-full text-lg"
             >
               {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
             </button>
@@ -90,7 +91,7 @@ export default function LoginPage() {
         <p className="mt-8">
           <Link href="/sample" className="text-link inline-block py-2">See a sample brief</Link>
         </p>
-      </div>
-    </main>
+      </main>
+    </>
   );
 }

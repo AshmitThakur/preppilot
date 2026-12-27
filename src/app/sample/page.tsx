@@ -14,7 +14,7 @@ export default function SamplePage() {
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
         <p className="no-print mb-8">
           This is a sample for a made-up company.{" "}
-          <Link href="/" className="text-link">Make one for a real job</Link>
+          <Link href="/" className="text-link inline-block py-1">Make one for a real job</Link>
         </p>
         <DossierView result={sampleResult} />
       </main>
