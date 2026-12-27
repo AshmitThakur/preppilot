@@ -92,7 +92,6 @@ export function DossierForm() {
           <input
             id="company"
             required
-            autoComplete="organization"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="e.g. Zomato"
