@@ -19,13 +19,15 @@ async function HistoryList() {
     .order("created_at", { ascending: false })
     .limit(50);
 
+  if (error) console.error("load history failed:", error.message);
+
   return (
     <>
       <Header email={user.email} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
         <h1 className="text-3xl font-semibold tracking-tight">Your briefs</h1>
         {error ? (
-          <p className="mt-6 text-sm text-warn">Couldn&apos;t load your history. Is the database set up?</p>
+          <p className="mt-6 text-sm text-warn">We couldn&apos;t load your briefs. Try again in a minute.</p>
         ) : !dossiers?.length ? (
           <p className="mt-6 text-muted">
             No briefs yet. <Link href="/" className="text-accent">Make your first one.</Link>

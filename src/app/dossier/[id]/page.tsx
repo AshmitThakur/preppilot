@@ -15,11 +15,13 @@ async function SavedDossier({ params }: { params: Promise<{ id: string }> }) {
   if (!user) redirect("/login");
 
   // Another user's id returns nothing here: row-level security hides the row entirely.
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from("dossiers")
     .select("id, company, content, sources, notes, created_at")
     .eq("id", id)
     .maybeSingle();
+  // 22P02 means the address doesn't contain a proper id. Anything else is a real database problem.
+  if (error && error.code !== "22P02") throw new Error(`load dossier failed: ${error.message}`);
   if (!data) notFound();
 
   const result: DossierResult = {
