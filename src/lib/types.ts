@@ -6,6 +6,7 @@ import type { RunInfo } from "./generate";
 export type DossierResult = {
   id: string | null;
   company: string;
+  jobTitle?: string | null; // found in the job description, not saved separately
   dossier: Dossier;
   sources: Source[];
   run?: Pick<RunInfo, "model" | "latencyMs">;

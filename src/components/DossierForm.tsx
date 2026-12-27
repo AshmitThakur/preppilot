@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { findJobTitle } from "@/lib/job-title";
 import { post } from "@/lib/post";
 import type { DossierResult } from "@/lib/types";
 import { DossierView } from "./DossierView";
@@ -52,7 +53,8 @@ export function DossierForm() {
     if (resume) body.set("resume", resume);
 
     try {
-      setResult(await post<DossierResult>("/api/dossier", { body }));
+      const made = await post<DossierResult>("/api/dossier", { body });
+      setResult({ ...made, jobTitle: findJobTitle(jobDescription) });
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {

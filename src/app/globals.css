@@ -83,6 +83,52 @@ mark {
   color: var(--sign);
 }
 
+/*
+ * The boarding pass is two pieces of card that meet at a tear line. A mask cuts real holes in both: small dots
+ * along the line and a bigger bite at each end. On a phone the stub hangs underneath, so the line runs across.
+ */
+.pass {
+  animation: pass-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+}
+.pass-main,
+.pass-stub {
+  --cut: 100%; /* which edge is torn: the far one on the main part, the near one on the stub */
+  border-radius: 0.75rem 0.75rem 0 0;
+  mask-image:
+    radial-gradient(circle at 50% var(--cut), transparent 3px, #000 3.5px),
+    radial-gradient(circle at 0 var(--cut), transparent 11px, #000 11.5px),
+    radial-gradient(circle at 100% var(--cut), transparent 11px, #000 11.5px);
+  mask-size: 14px 100%, 100% 100%, 100% 100%;
+  mask-position: center;
+  mask-composite: intersect;
+}
+.pass-stub {
+  --cut: 0;
+  border-radius: 0 0 0.75rem 0.75rem;
+}
+@media (min-width: 40rem) {
+  .pass-main,
+  .pass-stub {
+    mask-image:
+      radial-gradient(circle at var(--cut) 50%, transparent 3px, #000 3.5px),
+      radial-gradient(circle at var(--cut) 0, transparent 11px, #000 11.5px),
+      radial-gradient(circle at var(--cut) 100%, transparent 11px, #000 11.5px);
+    mask-size: 100% 14px, 100% 100%, 100% 100%;
+  }
+  .pass-main {
+    border-radius: 0.75rem 0 0 0.75rem;
+  }
+  .pass-stub {
+    border-radius: 0 0.75rem 0.75rem 0;
+  }
+}
+@keyframes pass-in {
+  from {
+    opacity: 0;
+    transform: translateX(-3rem);
+  }
+}
+
 /* The one yellow button on a page. The black edge keeps its shape clear on white. */
 @utility btn-main {
   display: inline-block;
@@ -142,6 +188,16 @@ mark {
   border-radius: 0.375rem;
   background: var(--sheet);
   padding: 0.625rem 0.75rem;
+}
+
+/* The only movement is the boarding pass, the tick and the board, and none of it for people who ask for less. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* "Download PDF" uses the browser's print-to-PDF: hide everything except the brief. */

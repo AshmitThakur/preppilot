@@ -4,8 +4,17 @@ import type { Dossier } from "@/lib/schema";
  * The box at the top of a brief: what to look at if you only have a minute.
  * Everything here is already in the brief, so without a resume match it is simply the three questions.
  * `base` is the page the question links point to, for when the box is shown somewhere else.
+ * `showScore` is off in a brief, because the boarding pass right above already has the score.
  */
-export function BeforeYouWalkIn({ dossier, base = "" }: { dossier: Dossier; base?: string }) {
+export function BeforeYouWalkIn({
+  dossier,
+  base = "",
+  showScore = true,
+}: {
+  dossier: Dossier;
+  base?: string;
+  showScore?: boolean;
+}) {
   const { match, questions } = dossier;
   const gap = match?.gaps[0];
 
@@ -17,13 +26,15 @@ export function BeforeYouWalkIn({ dossier, base = "" }: { dossier: Dossier; base
     >
       <h2 id="before-title" className="headline text-2xl sm:text-3xl">Before you walk in</h2>
 
-      {match ? (
+      {match && (showScore || gap) ? (
         <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-          <p className="w-fit shrink-0 bg-mark px-4 py-3 text-on-mark">
-            <span className="headline text-5xl text-on-mark">{match.score}</span>
-            <span className="text-xl font-bold">/10</span>
-            <span className="block text-sm font-semibold">resume match</span>
-          </p>
+          {showScore ? (
+            <p className="w-fit shrink-0 bg-mark px-4 py-3 text-on-mark">
+              <span className="headline text-5xl text-on-mark">{match.score}</span>
+              <span className="text-xl font-bold">/10</span>
+              <span className="block text-sm font-semibold">resume match</span>
+            </p>
+          ) : null}
           {gap ? (
             <div>
               <p className="font-semibold">Prepare for this gap</p>

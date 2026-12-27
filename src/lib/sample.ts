@@ -5,6 +5,7 @@ import type { DossierResult } from "./types";
 export const sampleResult: DossierResult = {
   id: null,
   company: "Acme Pay",
+  jobTitle: "Software Engineering Intern",
   createdAt: "2026-12-27T09:00:00Z",
   notes: [],
   sources: [

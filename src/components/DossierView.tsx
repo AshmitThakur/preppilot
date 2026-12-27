@@ -1,6 +1,7 @@
 import { formatDate } from "@/lib/date";
 import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
+import { BoardingPass } from "./BoardingPass";
 import { PracticeQuestion } from "./PracticeQuestion";
 import { PrintButton } from "./PrintButton";
 import { ResumeMatch } from "./ResumeMatch";
@@ -57,15 +58,19 @@ export function DossierView({ result }: { result: DossierResult }) {
       <SectionMenu hasSources={sources.length > 0} />
 
       <article className="print-sheet wrap-anywhere min-w-0">
-        <header className="flex flex-col items-start gap-4 sm:flex-row sm:justify-between">
-          <div className="print:flex print:w-full print:items-baseline print:justify-between print:gap-4">
-            <h1 className="headline text-4xl sm:text-6xl print:text-2xl">{company}</h1>
-            <p className="mt-2 text-muted print:mt-0 print:shrink-0 print:text-[9.5pt]">
-              Interview brief, {formatDate(date, "long")}
-              {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
-            </p>
-          </div>
+        <BoardingPass result={result} date={date} />
+        <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3">
           <PrintButton />
+          {run ? (
+            <p className="font-mono text-sm text-muted">
+              Written by {run.model} in {(run.latencyMs / 1000).toFixed(1)} s
+            </p>
+          ) : null}
+        </div>
+        {/* The PDF has this plain heading instead of the boarding pass. */}
+        <header className="hidden items-baseline justify-between gap-4 print:flex">
+          <h1 className="headline text-2xl">{company}</h1>
+          <p className="shrink-0 text-[9.5pt] text-muted">Interview brief, {formatDate(date, "long")}</p>
         </header>
 
         {notes.length ? (
@@ -77,7 +82,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         ) : null}
 
         <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
-          <BeforeYouWalkIn dossier={dossier} />
+          <BeforeYouWalkIn dossier={dossier} showScore={false} />
 
           {/* Not a <Section>, because the cards use the full width. */}
           <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 print:border-t print:border-rule print:pt-2">

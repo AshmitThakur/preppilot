@@ -8,10 +8,10 @@ export function Header({ email, signedOut }: { email?: string | null; signedOut?
   return (
     <header className="no-print night border-b border-rule bg-paper text-ink">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-4 px-5 py-1.5">
-        <Link href="/" className="headline py-1 text-2xl">
+        <Link href="/" className="headline py-1 text-xl sm:text-2xl">
           PrepPilot
         </Link>
-        <nav className="flex items-center gap-4 text-sm sm:gap-6 sm:text-base">
+        <nav className="flex items-center gap-3 text-sm sm:gap-6 sm:text-base">
           {email ? (
             <>
               <Link href="/" className={LINK}>New brief</Link>
