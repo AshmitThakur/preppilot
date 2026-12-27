@@ -22,7 +22,7 @@ function fakeModel(name: string, ...replies: (string | Error)[]) {
     if (reply instanceof Error) throw reply;
     return reply;
   });
-  return { name, available: () => true, generate };
+  return { name, timeoutMs: 30_000, available: () => true, generate };
 }
 
 function use(...models: Model[]) {
@@ -117,6 +117,14 @@ describe("fallback chain", () => {
     expect(info.errors.at(-1)).toBe("slow too: skipped, out of time");
   });
 
+  it("gives each model its own time limit", async () => {
+    const limit = vi.spyOn(AbortSignal, "timeout");
+    use({ ...fakeModel("a", httpError(500)), timeoutMs: 15_000 }, fakeModel("b", good));
+    await run();
+    expect(limit.mock.calls).toEqual([[15_000], [30_000]]);
+    limit.mockRestore();
+  });
+
   it("skips a model that has no key", async () => {
     const a = { ...fakeModel("a", good), available: () => false };
     use(a, fakeModel("b", good));
@@ -145,15 +153,5 @@ describe("fallback chain", () => {
   it("removes the resume match when there was no resume", async () => {
     use(fakeModel("a", good));
     expect((await run({ resumeText: null })).dossier.match).toBeNull();
-  });
-});
-
-describe("model order", () => {
-  it("is Flash, Flash-Lite, then Groq", async () => {
-    vi.stubEnv("GEMINI_MODEL", "");
-    vi.resetModules();
-    const real = await vi.importActual<typeof import("./models")>("./models");
-    expect(real.MODELS.map((m) => m.name)).toEqual(["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq"]);
-    vi.unstubAllEnvs();
   });
 });

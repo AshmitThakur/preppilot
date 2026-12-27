@@ -1,15 +1,21 @@
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 
 /** A model that takes a prompt and returns raw text (expected to be JSON). */
 export type Model = {
   name: string; // saved in the run log
+  timeoutMs: number; // how long to wait for an answer before trying the next model
   available: () => boolean;
   generate: (prompt: string, jsonSchema: Record<string, unknown>, signal: AbortSignal) => Promise<string>;
 };
 
-/** Both Gemini models use the same key, so only the model name differs. */
-const gemini = (name: string): Model => ({
+const TIMEOUT_MS = 30_000;
+// The main model has a fast backup behind it, so a slow answer isn't worth waiting for.
+const MAIN_TIMEOUT_MS = 15_000;
+
+/** Both Gemini models use the same key. Without a thinking level, Google picks the model's default. */
+const gemini = (name: string, timeoutMs: number, thinkingLevel?: ThinkingLevel): Model => ({
   name,
+  timeoutMs,
   available: () => Boolean(process.env.GEMINI_API_KEY),
   async generate(prompt, jsonSchema, signal) {
     const ai = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
@@ -19,6 +25,7 @@ const gemini = (name: string): Model => ({
       config: {
         responseMimeType: "application/json",
         responseJsonSchema: jsonSchema,
+        thinkingConfig: thinkingLevel && { thinkingLevel },
         abortSignal: signal,
       },
     });
@@ -28,6 +35,7 @@ const gemini = (name: string): Model => ({
 
 export const groq: Model = {
   name: "groq",
+  timeoutMs: TIMEOUT_MS,
   available: () => Boolean(process.env.GROQ_API_KEY),
   async generate(prompt, _jsonSchema, signal) {
     // The prompt already contains the JSON Schema, so it isn't sent separately here.
@@ -52,10 +60,13 @@ export const groq: Model = {
   },
 };
 
-/** The order the fallback chain tries models in. */
+/**
+ * The order the fallback chain tries models in.
+ * Low is the least thinking gemini-3.8-flash allows (its default is medium). Flash-Lite already defaults to minimal.
+ */
 export const MODELS: Model[] = [
-  gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash"),
-  gemini("gemini-3.5-flash-lite"),
+  gemini(process.env.GEMINI_MODEL || "gemini-3.8-flash", MAIN_TIMEOUT_MS, ThinkingLevel.LOW),
+  gemini("gemini-3.5-flash-lite", TIMEOUT_MS),
   groq,
 ];
 

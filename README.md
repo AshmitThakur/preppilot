@@ -46,6 +46,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **Gemini 3.8 Flash, then Gemini 3.5 Flash-Lite, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
+- **Speed over deep thinking.** Gemini 3.8 Flash runs on "low", the least thinking it allows, and gets 15 seconds. After that, waiting costs more than moving on to Flash-Lite, which answers in a few seconds.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 - **A usage limit.** Each person gets 10 briefs and 30 practice checks an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.

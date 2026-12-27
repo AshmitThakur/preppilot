@@ -5,7 +5,6 @@ import { MODELS } from "./models";
 import { templateDossier } from "./template";
 import type { Source } from "./research";
 
-const TIMEOUT_MS = 30_000;
 const MAX_ATTEMPTS = 3; // first try + 2 retries per model
 const BUSY_WAIT_MS = 2_000;
 // The server is stopped after 2 minutes, so leave time for the search, the template and saving.
@@ -87,7 +86,7 @@ export async function askModels<T>(
 
       let raw: string;
       try {
-        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(TIMEOUT_MS, timeLeft)));
+        raw = await model.generate(prompt, jsonSchema, AbortSignal.timeout(Math.min(model.timeoutMs, timeLeft)));
       } catch (err) {
         errors.push(`${model.name} attempt ${attempt}: call failed (${errorMessage(err)})`);
         if (isBusy(err) && !waited && attempt < MAX_ATTEMPTS) {
