@@ -13,7 +13,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 | 2 | **Login cookies could be cached or lost.** When Supabase renews a login it asks for "never cache this" headers, and `proxy.ts` ignores them. Cookies are also dropped when it redirects. | Supabase's docs for `setAll`; `/login` is sent with a one-year shared cache header. | Fixed |
 | 3 | **A slow AI can leave people with nothing.** Three models with three 30-second tries each is up to 270 seconds, but the server is stopped at 120. The template never gets a chance. | Worked out from `generate.ts` and `maxDuration`. | Fixed |
 | 4 | **Invented news can be shown as real.** If the AI cites a source that doesn't exist, the headline still appears, just without a link. | With research switched off, the brief still listed news. | Fixed |
-| 5 | **Unreadable error on the main form.** A resume over the host's size limit, or a timeout, shows `Unexpected token 'R', "Request En"... is not valid JSON`. | Forced a 413 and a 504. | Open |
+| 5 | **Unreadable error on the main form.** A resume over the host's size limit, or a timeout, shows `Unexpected token 'R', "Request En"... is not valid JSON`. | Forced a 413 and a 504. | Fixed |
 
 ## Medium
 

@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { MAX_RESUME_BYTES } from "@/lib/limit";
+import { post } from "@/lib/post";
 import type { DossierResult } from "@/lib/types";
 import { DossierView } from "./DossierView";
 
@@ -43,6 +45,10 @@ export function DossierForm() {
       setError("Paste at least a few lines of the job description.");
       return;
     }
+    if (resume && resume.size > MAX_RESUME_BYTES) {
+      setError("Your resume is too big. Use a PDF under 4 MB.");
+      return;
+    }
     setSeconds(0);
     setLoading(true);
     setResult(null);
@@ -53,10 +59,7 @@ export function DossierForm() {
     if (resume) body.set("resume", resume);
 
     try {
-      const res = await fetch("/api/dossier", { method: "POST", body });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      setResult(data as DossierResult);
+      setResult(await post<DossierResult>("/api/dossier", { body }));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {

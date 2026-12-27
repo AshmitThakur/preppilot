@@ -1,6 +1,6 @@
 import { extractText, getDocumentProxy } from "unpdf";
+import { MAX_RESUME_BYTES } from "./limit";
 
-const MAX_BYTES = 4 * 1024 * 1024; // 4 MB
 const MAX_CHARS = 12_000;
 
 /**
@@ -9,7 +9,7 @@ const MAX_CHARS = 12_000;
  */
 export async function readResume(file: File): Promise<{ text: string | null; problem: string | null }> {
   if (file.type !== "application/pdf") return { text: null, problem: "Resume must be a PDF." };
-  if (file.size > MAX_BYTES) return { text: null, problem: "Resume PDF must be under 4 MB." };
+  if (file.size > MAX_RESUME_BYTES) return { text: null, problem: "Resume PDF must be under 4 MB." };
 
   try {
     const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));

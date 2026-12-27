@@ -1,5 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+/** Shared by the form and the server. */
+export const MAX_RESUME_BYTES = 4 * 1024 * 1024; // 4 MB
+
 /** How many times one person can use the AI in an hour. */
 const PER_HOUR = { brief: 10, practice: 30 };
 

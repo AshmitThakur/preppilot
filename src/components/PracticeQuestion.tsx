@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { post } from "@/lib/post";
 import type { Feedback } from "@/lib/schema";
 
 /** A small "Practice" link under a question: write an answer, get feedback on it. */
@@ -16,14 +17,11 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
     setFeedback(null);
     setLoading(true);
     try {
-      const res = await fetch("/api/practice", {
-        method: "POST",
+      const { feedback } = await post<{ feedback: Feedback }>("/api/practice", {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ dossierId, questionIndex: index, answer }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error ?? "Something went wrong.");
-      setFeedback(data.feedback);
+      setFeedback(feedback);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
