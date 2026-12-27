@@ -2,12 +2,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateDossier } from "./generate";
 import { MODELS, type Model } from "./models";
 import { sampleResult } from "./sample";
-import { aiBrief, aiBriefNoResume, resumeText } from "./test-brief";
+import { aiBrief, aiBriefNoResume, jobDescription, resumeText } from "./test-brief";
 
 // Swap the real AI models for pretend ones, so no test ever calls the internet.
 vi.mock("./models", () => ({ MODELS: [] }));
 
-const input = { company: "Acme Pay", jobDescription: "Build things", resumeText, sources: sampleResult.sources };
+const input = { company: "Acme Pay", jobDescription, resumeText, sources: sampleResult.sources };
 const good = JSON.stringify(aiBrief);
 const withoutRole = JSON.stringify({ ...aiBrief, role: undefined });
 
@@ -168,6 +168,12 @@ describe("fallback chain", () => {
     use(a);
     expect((await run()).run.attempts).toBe(2);
     expect(a.generate.mock.calls[1][0]).toContain("its proof isn't in the resume");
+  });
+
+  it("drops eligibility the job description never mentions", async () => {
+    const eligibility = [...aiBrief.eligibility, "Must own a laptop"];
+    use(fakeModel("a", JSON.stringify({ ...aiBrief, eligibility })));
+    expect((await run()).dossier.eligibility).toEqual(aiBrief.eligibility);
   });
 
   it("has no resume match when there was no resume", async () => {

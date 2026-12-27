@@ -8,6 +8,7 @@ import type { Dossier } from "@/lib/schema";
 export function BeforeYouWalkIn({ dossier }: { dossier: Dossier }) {
   const { match, questions } = dossier;
   const gap = match?.gaps[0];
+  const weakest = match?.weakest;
 
   return (
     <section
@@ -23,6 +24,14 @@ export function BeforeYouWalkIn({ dossier }: { dossier: Dossier }) {
           <p className="mt-1 text-xl leading-relaxed">
             <mark>{gap}</mark>
           </p>
+        </div>
+      ) : weakest ? (
+        <div className="mt-5">
+          <p className="font-semibold">You meet every requirement. Prepare for the weakest one</p>
+          <p className="mt-1 text-xl leading-relaxed">
+            <mark>{weakest.requirement}</mark>
+          </p>
+          <p className="mt-1">{weakest.prepare}</p>
         </div>
       ) : null}
 

@@ -17,6 +17,7 @@ describe("briefSchema", () => {
     ["too few questions", { questions: aiBrief.questions.slice(1) }],
     ["a bad mix of questions", { questions: aiBrief.questions.map((q) => ({ ...q, kind: "role" })) }],
     ["no requirements", { requirements: undefined }],
+    ["fewer than 6 requirements", { requirements: aiBrief.requirements?.slice(1) }],
     ["proof that isn't in the resume", { requirements: aiBrief.requirements?.map((r) => ({ ...r, proof: "Ran a bank" })) }],
     ["a news source that isn't a whole number", { news: [{ headline: "News", source: 1.5 }] }],
   ])("rejects %s", (_name, change) => {
@@ -28,7 +29,7 @@ describe("toJsonSchema", () => {
   it("lists every section and leaves out the $schema link", () => {
     const json = toJsonSchema(briefSchema(resumeText));
     expect(json).not.toHaveProperty("$schema");
-    expect(json.required).toEqual(["company", "news", "role", "questions", "askThem", "requirements"]);
+    expect(json.required).toEqual(["company", "news", "role", "eligibility", "questions", "askThem", "requirements", "weakest"]);
   });
 
   it("doesn't ask about requirements without a resume", () => {

@@ -1,6 +1,6 @@
 import type { z } from "zod";
 import { briefSchema, toJsonSchema, type Dossier } from "./schema";
-import { scoreMatch } from "./match";
+import { comesFrom, scoreMatch } from "./match";
 import { buildPrompt, buildRetryPrompt } from "./prompt";
 import { askedByCandidate } from "./questions";
 import { MODELS } from "./models";
@@ -135,15 +135,17 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
   // Every model failed: a basic brief built from the research alone, so the user still gets something.
   if (!data) return { dossier: templateDossier(input), run: { ...run, model: "template" } };
 
-  const { requirements, ...brief } = data;
+  const { requirements, weakest, ...brief } = data;
   const dossier = {
     ...brief,
     // Drop news that cites a source we never found: it can't be checked, and may be made up.
     news: data.news.filter((item) => input.sources.some((source) => source.n === item.source)),
+    // Same for who can apply: only keep what the job description really says.
+    eligibility: data.eligibility.filter((item) => comesFrom(item, input.jobDescription)),
     // The check above made sure at least 8 are left.
     questions: data.questions.map((q) => q.question).filter((q) => !askedByCandidate(q)),
     // The AI only judges each requirement. The score and gaps are worked out here.
-    match: requirements && input.resumeText ? scoreMatch(requirements) : null,
+    match: requirements && input.resumeText ? scoreMatch(requirements, weakest) : null,
   };
   return { dossier, run: { ...run, model: run.model ?? "template" } };
 }

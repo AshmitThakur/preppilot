@@ -55,6 +55,7 @@ export function templateDossier({
       "Tell me about a time you had more work than you could finish. How did you choose what to do first?",
       "A user reports a problem you can't reproduce. Talk me through what you would do.",
     ],
+    eligibility: [],
     match: null,
     askThem: [
       "What would success look like for this role in the first month?",

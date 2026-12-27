@@ -96,6 +96,12 @@ export function DossierView({ result }: { result: DossierResult }) {
             ) : (
               <p className="text-muted">No resume match in this brief. To get one, add your resume when you make a brief.</p>
             )}
+            {dossier.eligibility?.length ? (
+              <p className="border-t border-rule pt-3 print:border-0 print:pt-0">
+                <span className="font-semibold">Eligibility, not scored: </span>
+                {dossier.eligibility.join("; ")}
+              </p>
+            ) : null}
           </Section>
 
           <Section id="company" title="The company">

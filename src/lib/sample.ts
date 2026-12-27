@@ -41,11 +41,13 @@ export const sampleResult: DossierResult = {
       "Tell me about a time a code review changed your mind.",
       "Shop owners say they can't find old refunds in the app. How would you work out what to fix?",
     ],
+    eligibility: ["Final-year students", "Three months in Pune"],
     match: scoreMatch([
       { requirement: "React", proof: "Built an expense tracker in React, used by 40 students", status: "met", gap: "" },
       { requirement: "Node", proof: "Small Node API for a college project", status: "partly", gap: "Has only used Node in small projects" },
       { requirement: "SQL", proof: "Designed the Postgres tables and wrote the reports", status: "met", gap: "" },
-      { requirement: "Testing", proof: "Wrote 60 tests with Vitest", status: "met", gap: "" },
+      { requirement: "Write tests", proof: "Wrote 60 tests with Vitest", status: "met", gap: "" },
+      { requirement: "Fix bugs from support", proof: "Fixed 12 bugs reported by users", status: "partly", gap: "Hasn't fixed bugs in a live product" },
       { requirement: "Payments", proof: "", status: "missing", gap: "No experience with payments" },
     ]),
     askThem: [

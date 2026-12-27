@@ -1,5 +1,12 @@
 import { z } from "zod";
-import { requirementsProblem, STATUSES, type Match } from "./match";
+import {
+  MAX_REQUIREMENTS,
+  MIN_REQUIREMENTS,
+  REQUIREMENT_KINDS,
+  requirementsProblem,
+  STATUSES,
+  type Match,
+} from "./match";
 import { MAX_QUESTIONS, MIN_QUESTIONS, QUESTION_KINDS, questionsProblem } from "./questions";
 
 /** The shape the AI must answer in. `generate.ts` turns it into the Dossier that gets saved. */
@@ -18,6 +25,10 @@ const BriefSchema = z.object({
     )
     .max(5),
   role: z.string().min(1).describe("What the job actually involves day to day, 3-4 sentences"),
+  eligibility: z
+    .array(z.string().min(1))
+    .max(6)
+    .describe("Who can apply: year, degree, branch, marks, location, dates. A few words each, copied from the job description. Empty if it doesn't say"),
   questions: z
     .array(
       z.object({
@@ -33,20 +44,27 @@ const BriefSchema = z.object({
   askThem: z.array(z.string().min(1)).min(3).max(5).describe("Asked by the candidate, to the interviewer"),
 });
 
-/** With a resume, the AI also has to go through the job's main requirements one by one. */
+/** With a resume, the AI also has to go through the job's main duties and requirements one by one. */
 const BriefWithResumeSchema = BriefSchema.extend({
   requirements: z
     .array(
       z.object({
-        requirement: z.string().min(1).describe("One main thing the job asks for, in a few words"),
+        kind: z.enum(REQUIREMENT_KINDS).describe("duty: something the person will do in this job. skill: something the company looks for"),
+        requirement: z.string().min(1).describe("One main duty or skill, in a few words"),
         proof: z.string().describe("The best proof, copied word for word from the resume, under 20 words. Empty if there is none"),
-        status: z.enum(STATUSES).describe("met: the proof covers it. partly: related, but not all of it. missing: nothing in the resume"),
+        status: z.enum(STATUSES).describe("met: the proof shows them doing it. partly: only listed as a skill, or related but not all of it. missing: nothing in the resume"),
         gap: z.string().describe("What the resume doesn't show, under 10 words. Empty when met"),
       }),
     )
-    .min(3)
-    .max(6)
+    .min(MIN_REQUIREMENTS)
+    .max(MAX_REQUIREMENTS)
     .describe("Most important first"),
+  weakest: z
+    .object({
+      requirement: z.string().min(1).describe("The requirement above with the thinnest proof, in the same words"),
+      prepare: z.string().min(1).describe("What to have ready in case they push on it, one sentence under 20 words"),
+    })
+    .describe("Needed even when everything is met"),
 });
 
 export type AiBrief = z.infer<typeof BriefSchema> & Partial<z.infer<typeof BriefWithResumeSchema>>;
@@ -66,7 +84,11 @@ export function briefSchema(resumeText: string | null): z.ZodType<AiBrief> {
 }
 
 /** A finished brief, as it is saved and shown. */
-export type Dossier = Omit<AiBrief, "questions" | "requirements"> & { questions: string[]; match: Match | null };
+export type Dossier = Omit<AiBrief, "questions" | "requirements" | "weakest" | "eligibility"> & {
+  questions: string[];
+  match: Match | null;
+  eligibility?: string[]; // older briefs don't have it
+};
 
 /** The feedback on one practice answer. */
 export const FeedbackSchema = z.object({

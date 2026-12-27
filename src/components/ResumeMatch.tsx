@@ -4,7 +4,7 @@ const STATUS_LABEL = { met: "Met", partly: "Partly met", missing: "Missing" };
 
 /** The score, then each main requirement of the job with the best proof from the resume. */
 export function ResumeMatch({ match }: { match: Match }) {
-  const { score, requirements } = match;
+  const { score, requirements, weakest } = match;
 
   // Briefs saved before requirements existed only have two lists.
   if (!requirements) {
@@ -26,6 +26,7 @@ export function ResumeMatch({ match }: { match: Match }) {
       <p>
         <span className="font-semibold">{score} out of 10.</span> Your resume meets {met} of the {requirements.length} main
         requirements{partly ? ` and partly meets ${partly}` : ""}.
+        {weakest ? ` The weakest is ${weakest.requirement}. ${weakest.prepare}` : ""}
       </p>
       <ul className="space-y-3 print:space-y-0.5">
         {requirements.map((r, i) => (

@@ -1,26 +1,27 @@
 import { describe, expect, it } from "vitest";
-import { inResume, requirementsProblem, scoreMatch, type Requirement } from "./match";
+import { comesFrom, isOnlyListed, requirementsProblem, scoreMatch, type AiRequirement } from "./match";
 
 const resume = "Built an expense tracker in React,  used by 40 students. Designed the Postgres tables. C# and C++ coursework.";
-const react: Requirement = { requirement: "React", proof: "Built an expense tracker in React", status: "met", gap: "" };
-const node: Requirement = { requirement: "Node", proof: "", status: "missing", gap: "No Node shown" };
-const sql: Requirement = { requirement: "SQL", proof: "Designed the Postgres tables", status: "partly", gap: "No big queries shown" };
+const react: AiRequirement = { kind: "skill", requirement: "React", proof: "Built an expense tracker in React", status: "met", gap: "" };
+const node: AiRequirement = { kind: "skill", requirement: "Node", proof: "", status: "missing", gap: "No Node shown" };
+const sql: AiRequirement = { kind: "skill", requirement: "SQL", proof: "Designed the Postgres tables", status: "partly", gap: "No big queries shown" };
+const duty: AiRequirement = { ...react, kind: "duty" };
 
-describe("inResume", () => {
+describe("comesFrom", () => {
   it("finds copied text, whatever the spacing, capitals and punctuation", () => {
-    expect(inResume("built an expense tracker in REACT, used by 40 students!", resume)).toBe(true);
-    expect(inResume("C++", resume)).toBe(true);
+    expect(comesFrom("built an expense tracker in REACT, used by 40 students!", resume)).toBe(true);
+    expect(comesFrom("C++", resume)).toBe(true);
   });
 
   it("rejects text that isn't there, and empty text", () => {
-    expect(inResume("Led a team of ten engineers at Google", resume)).toBe(false);
-    expect(inResume("", resume)).toBe(false);
+    expect(comesFrom("Led a team of ten engineers at Google", resume)).toBe(false);
+    expect(comesFrom("", resume)).toBe(false);
   });
 });
 
 describe("requirementsProblem", () => {
   it("accepts proof that is really in the resume", () => {
-    expect(requirementsProblem([react, sql, node], resume)).toBeNull();
+    expect(requirementsProblem([duty, duty, react, sql, node], resume)).toBeNull();
   });
 
   it.each([
@@ -29,7 +30,52 @@ describe("requirementsProblem", () => {
     ["missing, but with real proof", { ...react, status: "missing" as const, gap: "No React" }, "marked missing, but has proof"],
     ["a gap with no words", { ...node, gap: " " }, "say what the gap is"],
   ])("explains %s", (_name, requirement, message) => {
-    expect(requirementsProblem([requirement], resume)).toContain(message);
+    expect(requirementsProblem([duty, duty, requirement], resume)).toContain(message);
+  });
+});
+
+describe("which requirements are allowed", () => {
+  it("needs at least two of the job's main duties", () => {
+    expect(requirementsProblem([duty, react, sql, node], resume)).toContain("Only 1 requirements are of kind duty");
+  });
+
+  it.each(["2027 graduates", "B.Tech in CS or IT", "Final-year student", "CGPA above 7", "Based in Bengaluru"])(
+    "keeps eligibility out of the score: %s",
+    (requirement) => {
+      expect(requirementsProblem([duty, duty, { ...react, requirement }], resume)).toContain("who can apply");
+    },
+  );
+});
+
+describe("isOnlyListed", () => {
+  it.each(["React", "Skills: Python, React, SQL", "HTML/CSS", "Python (Advanced)", "Good knowledge of React and Node", "Experienced in Java and Spring", "Distributed systems coursework", "Embedded systems"])(
+    "spots a skill that is only named: %s",
+    (proof) => expect(isOnlyListed(proof)).toBe(true),
+  );
+
+  it.each(["Built a React app", "Wrote 60 tests with Vitest", "Skills used: designed the Postgres tables", "Small Node API for a college project", "Led a team of 4", "Fixed 12 bugs reported by users"])(
+    "accepts something they did: %s",
+    (proof) => expect(isOnlyListed(proof)).toBe(false),
+  );
+});
+
+describe("a resume that meets everything", () => {
+  const weakest = { requirement: "React", prepare: "Explain how you managed state." };
+  const six = [duty, duty, react, react, react, react];
+
+  it("can still score 10, and keeps the weakest requirement to prepare for", () => {
+    expect(scoreMatch(six, weakest)).toMatchObject({ score: 10, gaps: [], weakest });
+  });
+
+  it("doesn't score 10 when the skills are only listed", () => {
+    const listed = six.map((r, i) => (i < 3 ? r : { ...r, proof: "React, Node, SQL" }));
+    const match = scoreMatch(listed, weakest);
+    expect(match.score).toBe(8);
+    expect(match.gaps[0]).toBe("React is listed, with no example of using it");
+  });
+
+  it("only points out the weakest one when there are no gaps", () => {
+    expect(scoreMatch([...six, node], weakest)).not.toHaveProperty("weakest");
   });
 });
 

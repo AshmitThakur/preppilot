@@ -39,10 +39,13 @@ ${
   resumeText
     ? `- Ask about a resume project on its own terms. Only connect it to this company or role when the link is obvious.
   If a project doesn't fit, leave it out.
-- "requirements" are the job's 4 to 6 main requirements, each a different skill or kind of experience. Skip anything a
-  resume can't show, like a start date. Read the whole resume for each one, including projects and studies, and count
-  things that amount to the same skill (Postgres proves SQL). Copy the single strongest proof word for word. Only then
-  decide between met, partly and missing. Never call something a gap if the resume shows it.`
+- "requirements" are the 6 to 8 things that matter most in this job, each a different one. Take them from what the person
+  will do every day (kind "duty", at least 2) as well as from what the company looks for (kind "skill"). Don't pick only
+  the ones the resume meets. Leave out who can apply (year, degree, location): that belongs in "eligibility".
+- For each requirement, read the whole resume, including projects and studies, and count things that amount to the same
+  skill (Postgres proves SQL). Copy the single strongest proof word for word. Only then judge it. "met" needs proof of
+  actually doing it: something they built, ran, wrote or led. A skill that is only listed is "partly", and so is related
+  work that covers part of it. Never call something a gap if the resume shows it.`
     : `- There is no resume, so don't write questions of kind "resume" or guess what the candidate has done.`
 }
 - Plain, specific language. No hype words like "revolutionary" or "cutting-edge".
