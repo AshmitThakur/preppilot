@@ -82,7 +82,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         ) : null}
 
         <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
-          <BeforeYouWalkIn dossier={dossier} showScore={false} />
+          <BeforeYouWalkIn dossier={dossier} />
 
           <Checklist briefId={id} questions={dossier.questions} />
 
