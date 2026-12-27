@@ -22,7 +22,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 | 6 | **Database trouble looks like a missing brief.** People see "We couldn't find that page" and may think their work is gone. History asks "Is the database set up?", which is a question for a developer. | Forced a database error on both pages. | Fixed |
 | 7 | **Raw sign-in errors.** People see "email rate limit exceeded" or "Failed to fetch". If the request crashes, the button can stay on "Sending link...". | Forced both errors. | Fixed |
 | 8 | **Long words break the phone layout.** | At 320px, History was 206px too wide and a brief was 674px too wide. | Fixed |
-| 9 | **Internal AI errors are sent to the browser.** The page never uses them, but anyone can read them. | Read the API response after a failed run. | Open |
+| 9 | **Internal AI errors are sent to the browser.** The page never uses them, but anyone can read them. | Read the API response after a failed run. | Fixed |
 | 10 | **No protective headers.** Another site could show PrepPilot in a hidden frame and trick people into clicking. | Checked the response headers. | Open |
 | 11 | **People aren't told where their resume goes.** Its text is sent to Google or Groq, and Google says it uses free-tier data to improve its products. | Google's model page; nothing on the form says so. | Open |
 | 12 | **Resume reading is too strict and too loose.** A real PDF is refused if the device labels it wrongly, and there is no page limit. | Read `resume.ts`. | Open |

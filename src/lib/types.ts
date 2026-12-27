@@ -8,7 +8,7 @@ export type DossierResult = {
   company: string;
   dossier: Dossier;
   sources: Source[];
-  run?: RunInfo;
+  run?: Pick<RunInfo, "model" | "latencyMs">;
   notes: string[];
   createdAt?: string;
 };

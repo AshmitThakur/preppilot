@@ -75,5 +75,7 @@ export async function POST(request: Request) {
     if (runError) console.error("save run failed:", runError.message);
   }
 
-  return Response.json({ id, company, dossier, sources, run, notes });
+  // Only what the page shows. The errors stay on the server.
+  const shown = { model: run.model, latencyMs: run.latencyMs };
+  return Response.json({ id, company, dossier, sources, run: shown, notes });
 }
