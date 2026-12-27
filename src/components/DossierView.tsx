@@ -129,12 +129,13 @@ export function DossierView({ result }: { result: DossierResult }) {
                           [{src.n}]
                         </a>
                       ) : null}
+                      {src?.date ? <span className="text-sm text-muted print:text-[9pt]"> {formatDate(new Date(src.date), "short")}</span> : null}
                     </li>
                   );
                 })}
               </ul>
             ) : (
-              <p className="text-muted">No recent news found.</p>
+              <p className="text-muted">No news from the last six months found.</p>
             )}
           </Section>
 

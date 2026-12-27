@@ -16,8 +16,16 @@ export const sampleResult: DossierResult = {
       url: "https://example.com/pune-office",
       snippet: "",
       kind: "news",
+      date: "2026-12-02",
     },
-    { n: 3, title: "Acme Pay lets shops refund QR payments", url: "https://example.com/qr-refunds", snippet: "", kind: "news" },
+    {
+      n: 3,
+      title: "Acme Pay lets shops refund QR payments",
+      url: "https://example.com/qr-refunds",
+      snippet: "",
+      kind: "news",
+      date: "2026-11-18",
+    },
   ],
   dossier: {
     company: {

@@ -1,0 +1,64 @@
+import { describe, expect, it } from "vitest";
+import { isListPage, isOwnSite, pickNews } from "./news";
+
+const now = new Date("2026-12-27T00:00:00Z");
+const page = (url: string, title: string, published_date: string | null = "Fri, 18 Dec 2026 10:00:00 GMT") => ({ url, title, content: "", published_date });
+const picked = (company: string, ...pages: ReturnType<typeof page>[]) => pickNews(company, pages, now).map((p) => p.title);
+
+describe("isListPage", () => {
+  it.each([
+    ["https://economictimes.indiatimes.com/topic/razorpay", "razorpay", true],
+    ["https://www.autobound.ai/companies/cred", "CRED News 2026 - 61 Dated Updates | Autobound", true],
+    ["https://news.abplive.com/x/groww", "Groww: Latest News, Photos and Videos on Groww", true],
+    ["https://newsroom.cred.club", "CRED Newsroom", true],
+    ["https://inc42.com/buzz/zerodha-introduces-esops", "Zerodha Introduces ESOPs Worth Around $28 Mn", false],
+    ["https://razorpay.com/newsroom/razorpay-announces-esop", "Razorpay announces its 4th ESOP buyback", false],
+    ["https://www.deloitte.com/us/en/about/press-room/deloitte-launches-risk-clarity.html", "Deloitte Launches Risk Clarity", false],
+  ])("%s", (url, title, expected) => expect(isListPage(url, title)).toBe(expected));
+});
+
+it("knows the company's own site", () => {
+  expect(isOwnSite("https://newsroom.cred.club/a", "CRED")).toBe(true);
+  expect(isOwnSite("https://www.titancompany.in/a", "Titan")).toBe(true);
+  expect(isOwnSite("https://www.apollohospitals.com/a", "Apollo Hospitals Ltd.")).toBe(true);
+  expect(isOwnSite("https://www.titanminingcorp.com/a", "Titan")).toBe(false);
+});
+
+describe("pickNews", () => {
+  it("drops old, undated and unrelated pages", () => {
+    expect(
+      picked(
+        "Groww",
+        page("https://inc42.com/a", "Groww buys Fisdom", "Tue, 04 Mar 2025 10:00:00 GMT"),
+        page("https://inc42.com/b", "Groww opens a GIFT City unit", null),
+        page("https://inc42.com/c", "Zerodha starts a bank"),
+        page("https://inc42.com/d", "Groww crosses 5 crore accounts"),
+      ),
+    ).toEqual(["Groww crosses 5 crore accounts"]);
+  });
+
+  it("drops share price stories", () => {
+    expect(picked("Titan", page("https://www.moneycontrol.com/a", "Titan Company shares fall 2.13% in today's session"))).toEqual([]);
+  });
+
+  it("puts the company's own site and known outlets first", () => {
+    expect(
+      picked(
+        "Deloitte",
+        page("https://random.io/a", "Deloitte wins a design award"),
+        page("https://www.deloitte.com/us/en/press-room/risk", "Deloitte launches Risk Clarity"),
+      ),
+    ).toEqual(["Deloitte launches Risk Clarity", "Deloitte wins a design award"]);
+  });
+
+  it("keeps one copy of a story that several outlets wrote up", () => {
+    expect(
+      picked(
+        "CRED",
+        page("https://entrackr.com/a", "CRED reports Rs 2,846 Cr revenue and Rs 159 Cr operating loss in FY26"),
+        page("https://inc42.com/a", "CRED Slashes FY26 Operating Loss 46% To ₹159 Cr, Revenue Up 4%"),
+        page("https://timesofindia.indiatimes.com/a", "CRED launches 'Circle by CRED' in Beta, a mentorship network"),
+      ),
+    ).toHaveLength(2);
+  });
+});

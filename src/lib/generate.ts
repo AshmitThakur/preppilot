@@ -138,8 +138,8 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
   const { requirements, weakest, ...brief } = data;
   const dossier = {
     ...brief,
-    // Drop news that cites a source we never found: it can't be checked, and may be made up.
-    news: data.news.filter((item) => input.sources.some((source) => source.n === item.source)),
+    // Drop news that doesn't cite one of the recent news pages we found: it may be old or made up.
+    news: data.news.filter((item) => input.sources.some((source) => source.n === item.source && source.kind === "news")),
     // Same for who can apply: only keep what the job description really says.
     eligibility: data.eligibility.filter((item) => comesFrom(item, input.jobDescription)),
     // The check above made sure at least 8 are left.

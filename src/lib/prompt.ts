@@ -10,7 +10,7 @@ type PromptInput = {
 
 export function buildPrompt({ company, jobDescription, resumeText, sources }: PromptInput) {
   const sourceList = sources.length
-    ? sources.map((s) => `[${s.n}] ${s.title}\n${s.url}\n${s.snippet}`).join("\n\n")
+    ? sources.map((s) => `[${s.n}] (${s.kind === "news" ? `news, ${s.date ?? "no date"}` : "about the company"}) ${s.title}\n${s.url}\n${s.snippet}`).join("\n\n")
     : "(No research available. Use only the job description, and write \"Not found in research\" for company facts.)";
 
   return `You are preparing a one-page interview brief for a candidate.
@@ -28,7 +28,8 @@ ${resumeText ?? "(none given)"}
 
 Rules:
 - Use only facts found in the research or the job description. Never invent numbers, funding, or news.
-- For each news item, set "source" to the number of the research source it came from.
+- Take news only from the sources marked "news", one item from each, and set "source" to its number. Leave out any that
+  is about a different company with the same name as the one in the job description.
 - If a company fact is unknown, write "Not found in research" instead of guessing.
 - "questions" are what the interviewer asks the candidate, worded as the interviewer would say them. Anything the
   candidate would ask (about the team, the company's plans, what success looks like) belongs only in "askThem".

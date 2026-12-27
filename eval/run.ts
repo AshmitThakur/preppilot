@@ -4,6 +4,7 @@
  *   npm run eval -- <label>            the 14 jobs used for improving
  *   npm run eval -- <label> --held     the 6 held-back jobs
  *   npm run eval -- <label> --count    only say how many calls it needs
+ *   npm run eval -- <label> --sources  only search, and list the news it would use (no AI)
  *
  * Run it again with the same label to carry on where it stopped.
  */
@@ -37,7 +38,7 @@ globalThis.fetch = async (input, init) => {
   const started = Date.now();
 
   if (url.startsWith("https://api.tavily.com/")) {
-    const name = createHash("sha256").update(String(init?.body)).digest("hex").slice(0, 16);
+    const name = createHash("sha256").update(String(init?.body).replace(/"start_date":"[^"]*",/, "")).digest("hex").slice(0, 16);
     let saved = load<SearchReply>(`${CACHE}/${name}.json`);
     if (!saved) {
       const res = await realFetch(input, init);
@@ -88,6 +89,15 @@ async function main() {
       `and at most ${companies * 2} searches. About ${Math.ceil((todo.length * 14) / 60)} minutes.`,
   );
   if (flags.includes("--count")) return;
+  if (flags.includes("--sources")) {
+    if (flags.includes("--held")) throw new Error("The held-back jobs must stay unseen.");
+    for (const company of new Set(cases.map((c) => c.job.company))) {
+      const { sources } = await research(company);
+      console.log(`\n${company}`);
+      for (const s of sources.filter((x) => x.kind === "news")) console.log(`  ${s.date} ${s.title.slice(0, 110)} | ${new URL(s.url).hostname}`);
+    }
+    return;
+  }
 
   for (const [i, c] of todo.entries()) {
     for (let attempt = 1; ; attempt++) {

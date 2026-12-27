@@ -1,4 +1,5 @@
 /** Turns saved briefs into numbers. Everything here is plain code: no AI judges anything in this file. */
+import { isListPage } from "../src/lib/news";
 import type { Saved } from "./files";
 import { JOBS } from "./jobs";
 import { AGGREGATORS, OUTLETS, OWN_SITES } from "./outlets";
@@ -36,14 +37,6 @@ export function siteKind(url: string, jobId: string): "own site" | "known outlet
   if (on(url, OUTLETS)) return "known outlet";
   if (on(url, AGGREGATORS)) return "collector";
   return "other";
-}
-
-/** A page that lists many stories, like "Zerodha: Latest News, Photos". The story may be gone from it tomorrow. */
-export function isListPage(url: string, title: string): boolean {
-  return (
-    /\/(topics?|tags?|about|companies|company|dossier|brandpedia|stocksupdate|c)\/|\/(news|newsroom|press|media-contacts|latest-news)\/?(\.html?)?$|\/page-\d+/i.test(new URL(url).origin === url ? "/" : new URL(url).pathname) ||
-    /latest (news|articles|updates)|news (and|&) (updates|videos|press)|news headlines|news updates|dated (updates|events)|in the (news|press)$|newsroom$|\bnews \d{4}\b/i.test(title)
-  );
 }
 
 const mentions = (company: string, text: string) => new RegExp(`(?<![\\p{L}\\p{N}])${company.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`, "iu").test(text);

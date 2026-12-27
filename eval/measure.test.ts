@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { backed, isListPage, isSpecific, siteKind } from "./measure";
+import { backed, isSpecific, siteKind } from "./measure";
 import { plan } from "./plan";
 
 describe("backed", () => {
@@ -25,15 +25,6 @@ describe("siteKind", () => {
     expect(siteKind("https://www.msn.com/a", "razorpay")).toBe("collector");
     expect(siteKind("https://notrazorpay.com/a", "razorpay")).toBe("other");
   });
-});
-
-describe("isListPage", () => {
-  it.each([
-    ["https://economictimes.indiatimes.com/topic/razorpay", "Razorpay news", true],
-    ["https://www.autobound.ai/companies/cred", "CRED News 2026 - 61 Dated Updates | Autobound", true],
-    ["https://inc42.com/buzz/zerodha-introduces-esops", "Zerodha Introduces ESOPs Worth Around $28 Mn", false],
-    ["https://razorpay.com/newsroom/razorpay-announces-esop", "Razorpay announces its 4th ESOP buyback", false],
-  ])("%s", (url, title, expected) => expect(isListPage(url, title)).toBe(expected));
 });
 
 describe("plan", () => {

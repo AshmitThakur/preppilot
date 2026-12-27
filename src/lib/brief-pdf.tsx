@@ -108,6 +108,7 @@ function briefDocument(result: DossierResult, layout: Layout, onPages: (pages: n
   const small = { fontSize: 9, lineHeight: 1.2 };
   const cited = new Set(dossier.news.map((item) => item.source));
   const sources = result.sources.filter((s) => layout.sources === "all" || (layout.sources === "cited" && cited.has(s.n)));
+  const dates = new Map(result.sources.flatMap((s) => (s.date ? [[s.n, formatDate(new Date(s.date), "short")]] : [])));
   const listed = new Set(sources.map((s) => s.n));
 
   return (
@@ -162,6 +163,7 @@ function briefDocument(result: DossierResult, layout: Layout, onPages: (pages: n
             {dossier.news.map((item, i) => (
               <Row key={i} mark="•" width={10} style={text}>
                 {item.headline}
+                {dates.has(item.source) ? ` (${dates.get(item.source)})` : ""}
                 {listed.has(item.source) ? ` [${item.source}]` : ""}
               </Row>
             ))}
