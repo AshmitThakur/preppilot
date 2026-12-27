@@ -36,22 +36,26 @@ async function HistoryList() {
             <Link href="/" className="btn-main mt-6">Make a brief</Link>
           </div>
         ) : (
-          <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          // A departure list: when, where and how well it matches. Dark in both themes, like the board.
+          <ul className="night mt-8 divide-y divide-rule overflow-hidden rounded-xl border border-rule bg-paper text-ink">
             {dossiers.map((d) => (
               <li key={d.id}>
                 <Link
                   href={`/dossier/${d.id}`}
-                  className="wrap-anywhere flex h-full flex-col justify-between gap-6 rounded-lg border border-field bg-sheet p-5 hover:border-ink"
+                  className="wrap-anywhere flex flex-wrap items-baseline gap-x-6 px-4 py-4 -outline-offset-4 hover:bg-sheet sm:flex-nowrap sm:px-6"
                 >
-                  <span className="headline text-2xl">{d.company}</span>
-                  <span className="flex items-baseline justify-between gap-4 text-muted">
-                    <span>{formatDate(new Date(d.created_at), "short")}</span>
+                  <span className="w-full font-mono text-sm text-muted sm:w-32 sm:shrink-0">
+                    {formatDate(new Date(d.created_at), "short")}
+                  </span>
+                  <span className="headline min-w-0 flex-1 text-2xl text-ink">{d.company}</span>
+                  <span className="shrink-0 font-mono text-sm text-muted">
                     {typeof d.score === "number" ? (
-                      <span>
-                        <span className="text-xl font-bold text-ink">{d.score}</span>/10 match
-                      </span>
+                      <>
+                        <span className="text-xl font-bold text-mark">{d.score}</span>/10
+                        <span className="sr-only sm:not-sr-only"> match</span>
+                      </>
                     ) : (
-                      <span>No match score</span>
+                      "No score"
                     )}
                   </span>
                 </Link>
