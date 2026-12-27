@@ -30,10 +30,16 @@ async function tavilySearch(query: string, topic: "news" | "general"): Promise<T
 export async function research(company: string): Promise<{ sources: Source[]; ok: boolean }> {
   if (!process.env.TAVILY_API_KEY) return { sources: [], ok: false };
 
+  /** A failed search gives no results, so it doesn't throw away what the other one found. */
+  function noResults(err: unknown): TavilyResult[] {
+    console.error("search failed:", err instanceof Error ? err.message : err);
+    return [];
+  }
+
   try {
     const [overview, news] = await Promise.all([
-      tavilySearch(`${company} company what they do customers funding employees`, "general"),
-      tavilySearch(`${company} latest news`, "news"),
+      tavilySearch(`${company} company what they do customers funding employees`, "general").catch(noResults),
+      tavilySearch(`${company} latest news`, "news").catch(noResults),
     ]);
 
     // A page found by both searches counts as news.
