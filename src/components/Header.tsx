@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export function Header({ email }: { email?: string | null }) {
+export function Header({ email, signedOut }: { email?: string | null; signedOut?: boolean }) {
   return (
     <header className="no-print border-b border-rule bg-paper">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-2">
@@ -15,6 +15,9 @@ export function Header({ email }: { email?: string | null }) {
               <button className="py-2 cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline" title={email}>Sign out</button>
             </form>
           </nav>
+        ) : null}
+        {signedOut ? (
+          <Link href="/login" className="py-2 underline-offset-4 hover:underline">Sign in</Link>
         ) : null}
       </div>
     </header>

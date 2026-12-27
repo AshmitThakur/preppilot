@@ -4,7 +4,7 @@ import { NextResponse, type NextRequest } from "next/server";
 /**
  * Runs before every page request (Next.js 16 calls this "proxy", it used to be "middleware").
  * 1. Refreshes the Supabase session cookie so it doesn't expire mid-visit.
- * 2. Sends signed-out visitors to /login (an optimistic check: pages and the API
+ * 2. Sends signed-out visitors to /login, except on the public pages (an optimistic check: pages and the API
  *    still verify the user themselves, and the database enforces row-level security).
  */
 export async function proxy(request: NextRequest) {
@@ -41,7 +41,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path === "/sample";
+  const isPublic = path === "/" || path === "/sample" || path.startsWith("/login") || path.startsWith("/auth");
 
   if (!user && !isPublic && !path.startsWith("/api")) {
     const url = request.nextUrl.clone();

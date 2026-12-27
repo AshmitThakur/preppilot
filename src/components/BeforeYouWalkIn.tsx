@@ -38,7 +38,7 @@ export function BeforeYouWalkIn({ dossier, base = "" }: { dossier: Dossier; base
       <h3 className="mt-6 font-semibold">Have an answer ready for these</h3>
       <ol className="mt-2">
         {questions.slice(0, 3).map((question, i) => (
-          <li key={i} className="flex gap-4 border-t border-rule py-3 last:pb-0">
+          <li key={i} className="flex items-baseline gap-4 border-t border-rule py-3 last:pb-0">
             <span aria-hidden className="headline w-5 shrink-0 text-2xl">{i + 1}</span>
             <a href={`${base}#q${i + 1}`} className="text-lg leading-snug underline-offset-4 hover:underline">
               {question}

@@ -52,7 +52,7 @@ export function DossierView({ result }: { result: DossierResult }) {
   const date = createdAt ? new Date(createdAt) : new Date();
 
   return (
-    <div className="mx-auto w-full max-w-5xl lg:grid lg:grid-cols-[10rem_minmax(0,1fr)] lg:gap-12 print:block">
+    <div className="w-full lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12 print:block">
       <SectionMenu hasSources={sources.length > 0} />
 
       <article className="print-sheet wrap-anywhere min-w-0">
@@ -88,7 +88,7 @@ export function DossierView({ result }: { result: DossierResult }) {
                   id={`q${i + 1}`}
                   className="scroll-mt-6 rounded-lg border border-rule bg-sheet p-4 sm:p-5 print:border-0 print:p-0"
                 >
-                  <div className="flex gap-4 print:block">
+                  <div className="flex items-baseline gap-4 print:block">
                     <span aria-hidden className="headline w-5 shrink-0 text-2xl print:hidden">{i + 1}</span>
                     <div className="min-w-0 flex-1">
                       <p className="text-lg font-semibold leading-snug print:text-[9.5pt] print:font-normal">{q}</p>

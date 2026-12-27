@@ -10,9 +10,9 @@ export const metadata: Metadata = { title: "Sample brief - PrepPilot" };
 export default function SamplePage() {
   return (
     <>
-      <Header />
+      <Header signedOut />
       <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <p className="no-print mx-auto mb-8 max-w-5xl">
+        <p className="no-print mb-8">
           This is a sample for a made-up company.{" "}
           <Link href="/" className="text-link">Make one for a real job</Link>
         </p>
