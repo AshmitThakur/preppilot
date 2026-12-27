@@ -1,42 +1,41 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { MAX_RESUME_BYTES } from "@/lib/limit";
 import { post } from "@/lib/post";
 import type { DossierResult } from "@/lib/types";
 import { DossierView } from "./DossierView";
+import { ResumeBox } from "./ResumeBox";
+import { Waiting } from "./Waiting";
 
 const SECTIONS = [
-  "What the company does and who pays for it",
-  "Recent news, with links",
+  "Three questions to have ready, and the gap to prepare for",
+  "More likely questions, with practice",
   "The job in plain words",
-  "Questions they're likely to ask",
   "How your resume matches, if you add one",
+  "The company and its recent news, with links",
   "Questions you can ask them",
 ];
 
+/** The home page for signed-in people. It shows one thing at a time: the form, the wait, or the brief. */
 export function DossierForm() {
   const [company, setCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [resume, setResume] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<DossierResult | null>(null);
+  const screen = useRef<HTMLDivElement>(null);
+  const errorText = useRef<HTMLParagraphElement>(null);
 
-  const output = useRef<HTMLDivElement>(null);
-
-  // The server doesn't report progress, so just count the seconds while waiting.
+  // When the screen changes, move there, so keyboard and screen reader users aren't left behind.
   useEffect(() => {
-    if (!loading) return;
-    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
-    return () => clearInterval(timer);
-  }, [loading]);
-
-  // On a phone the brief sits below the form, so bring it into view.
-  useEffect(() => {
-    if (loading || result) output.current?.scrollIntoView();
-  }, [loading, result]);
+    if (loading || result) {
+      screen.current?.focus({ preventScroll: true });
+      window.scrollTo(0, 0);
+    } else if (error) {
+      errorText.current?.focus();
+    }
+  }, [loading, result, error]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -45,13 +44,7 @@ export function DossierForm() {
       setError("Paste at least a few lines of the job description.");
       return;
     }
-    if (resume && resume.size > MAX_RESUME_BYTES) {
-      setError("Your resume is too big. Use a PDF under 4 MB.");
-      return;
-    }
-    setSeconds(0);
     setLoading(true);
-    setResult(null);
 
     const body = new FormData();
     body.set("company", company);
@@ -67,85 +60,82 @@ export function DossierForm() {
     }
   }
 
+  /** Back to an empty form. The resume stays, because most people use the same one again. */
+  function startAgain() {
+    setResult(null);
+    setCompany("");
+    setJobDescription("");
+  }
+
+  if (loading || result) {
+    return (
+      <div ref={screen} tabIndex={-1} className="outline-none">
+        {result ? (
+          <>
+            <button onClick={startAgain} className="no-print btn-plain mb-8 text-sm">Make another brief</button>
+            <DossierView result={result} />
+          </>
+        ) : (
+          <Waiting company={company} />
+        )}
+      </div>
+    );
+  }
+
   return (
-    <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
-      <form onSubmit={submit} className="no-print space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <h1 className="headline text-4xl">New brief</h1>
+    <div className="grid gap-12 lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-20">
+      <form onSubmit={submit} className="space-y-6">
+        <h1 className="headline text-4xl sm:text-5xl">New brief</h1>
 
         <div>
-          <label htmlFor="company" className="block text-sm font-medium">Company</label>
+          <label htmlFor="company" className="block font-semibold">Company</label>
           <input
             id="company"
             required
+            autoComplete="organization"
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="e.g. Zomato"
-            className="field mt-1"
+            className="field mt-1.5"
           />
         </div>
 
         <div>
-          <label htmlFor="jd" className="block text-sm font-medium">Job description</label>
+          <label htmlFor="jd" className="block font-semibold">Job description</label>
           <textarea
             id="jd"
             required
-            rows={10}
+            rows={9}
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
             placeholder="Paste the full job description here"
-            className="field mt-1 resize-y"
+            className="field mt-1.5 resize-y"
           />
         </div>
 
         <div>
-          <label htmlFor="resume" className="block text-sm font-medium">
-            Resume <span className="font-normal text-muted">(optional, PDF)</span>
-          </label>
-          <input
-            id="resume"
-            type="file"
-            accept="application/pdf"
-            onChange={(e) => setResume(e.target.files?.[0] ?? null)}
-            className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-rule file:bg-sheet file:px-3 file:py-1.5 file:text-sm"
-          />
-          <p className="mt-2 text-sm text-muted">
+          <p className="mb-1.5 font-semibold">
+            Resume <span className="font-normal text-muted">(optional)</span>
+          </p>
+          <ResumeBox file={resume} onChange={setResume} />
+          <p className="mt-3 text-sm text-muted">
             Your job description and resume go to an AI service (Google or Groq) to write the brief. Google may use them
             to improve its products. We save the brief and job description, but not the resume.
           </p>
         </div>
 
-        <button
-          disabled={loading}
-          className="btn-main w-full"
-        >
-          {loading ? "Working..." : "Make my brief"}
-        </button>
-
-        {error ? <p role="alert" className="problem">{error}</p> : null}
+        {error ? <p ref={errorText} tabIndex={-1} role="alert" className="problem">{error}</p> : null}
+        <button className="btn-main w-full text-lg sm:w-auto">Make my brief</button>
       </form>
 
-      <div ref={output} className="scroll-mt-4 lg:scroll-mt-24">
-        {loading ? (
-          <div role="status" className="mx-auto max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
-            <p className="text-lg font-semibold">Making your brief</p>
-            <p className="mt-1 text-muted">
-              Looking up {company}, then writing and checking each section. This usually takes under a minute.
-            </p>
-            <p aria-hidden className="mt-4 text-sm tabular-nums text-muted">Time so far: {seconds}s</p>
-          </div>
-        ) : result ? (
-          <DossierView result={result} />
-        ) : (
-          <div className="mx-auto max-w-3xl rounded-lg border border-rule p-5 sm:p-8">
-            <h2 className="text-lg font-semibold">What you&apos;ll get</h2>
-            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
-              {SECTIONS.map((section) => (
-                <li key={section}>{section}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </div>
+      <aside className="lg:pt-20">
+        <h2 className="font-semibold">What you&apos;ll get</h2>
+        <ul className="mt-2">
+          {SECTIONS.map((section) => (
+            <li key={section} className="border-t border-rule py-2.5 text-muted">{section}</li>
+          ))}
+        </ul>
+      </aside>
     </div>
   );
 }
