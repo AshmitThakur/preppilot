@@ -143,7 +143,7 @@ export function DossierView({ result }: { result: DossierResult }) {
           {sources.length ? (
             <div className="print-if-room">
               <Section id="sources" title="Sources">
-                <ol className="print:text-[9pt]">
+                <ol className="print:text-[9pt] print:leading-[1.2]">
                   {sources.map((s) => (
                     <li key={s.n}>
                       [{s.n}]{" "}
