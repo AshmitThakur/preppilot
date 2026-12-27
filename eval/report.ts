@@ -2,8 +2,10 @@
  * Prints the numbers for one or more runs side by side.
  *   npm run eval:report -- baseline round1
  *   npm run eval:report -- baseline --list     also list the news, facts and questions that failed
+ *   npm run eval:report -- round1 --rescore    score the saved answers again with today's scoring rule (no AI)
  */
-import { loadAll } from "./files";
+import { loadAll, type Saved } from "./files";
+import { scoreMatch } from "../src/lib/match";
 import { measure, type Measured, type Share } from "./measure";
 
 const pct = ({ yes, of }: Share) => (of ? `${Math.round((yes / of) * 100)}% (${yes}/${of})` : "-");
@@ -32,7 +34,12 @@ const ROWS: [string, (m: Measured) => string][] = [
 
 const args = process.argv.slice(2);
 const labels = args.filter((a) => !a.startsWith("--"));
-const runs = labels.map((label) => measure(loadAll(label)));
+const rescored = (all: Saved[]) =>
+  all.map((r) => {
+    const { match } = r.dossier;
+    return match?.requirements ? { ...r, dossier: { ...r.dossier, match: scoreMatch(match.requirements, match.weakest) } } : r;
+  });
+const runs = labels.map((label) => measure(args.includes("--rescore") ? rescored(loadAll(label)) : loadAll(label)));
 
 console.log(`| Measure | ${labels.join(" | ")} |\n| --- |${" --- |".repeat(labels.length)}`);
 for (const [name, value] of ROWS) console.log(`| ${name} | ${runs.map(value).join(" | ")} |`);

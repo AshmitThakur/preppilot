@@ -31,6 +31,8 @@ export const MAX_REQUIREMENTS = 8;
 const MIN_DUTIES = 2;
 
 const POINTS = { met: 1, partly: 0.5, missing: 0 };
+/** For a skill that is only named, so a long skills list can't beat somebody who did the work. */
+const LISTED_POINTS = 0.25;
 const ENOUGH_WORDS = 0.8;
 
 const words = (text: string) => text.toLowerCase().match(/[\p{L}\p{M}\p{N}+#]+/gu) ?? [];
@@ -86,13 +88,14 @@ export function requirementsProblem(requirements: AiRequirement[], resumeText: s
 }
 
 /**
- * Turns the requirements into a score and a list of gaps. Met is worth 1, partly 0.5 and missing 0.
+ * Turns the requirements into a score and a list of gaps. Met is worth 1, partly 0.5, only listed 0.25
+ * and missing 0.
  * Gaps only come from requirements that aren't met, so they can't contradict the strengths.
  * A full 10 is possible, but then the weakest requirement is kept, so there is always something to prepare.
  */
 export function scoreMatch(judged: Requirement[], weakest?: Weakest): Match {
   const requirements = judged.map(settle);
-  const points = requirements.reduce((sum, r) => sum + POINTS[r.status], 0);
+  const points = requirements.reduce((sum, r) => sum + (r.status === "partly" && isOnlyListed(r.proof) ? LISTED_POINTS : POINTS[r.status]), 0);
   const gapsOf = (status: Requirement["status"]) => requirements.filter((r) => r.status === status).map((r) => r.gap);
   return {
     score: Math.round((points / requirements.length) * 10),

@@ -70,7 +70,7 @@ describe("a resume that meets everything", () => {
   it("doesn't score 10 when the skills are only listed", () => {
     const listed = six.map((r, i) => (i < 3 ? r : { ...r, proof: "React, Node, SQL" }));
     const match = scoreMatch(listed, weakest);
-    expect(match.score).toBe(8);
+    expect(match.score).toBe(6);
     expect(match.gaps[0]).toBe("React is listed, with no example of using it");
   });
 
@@ -84,6 +84,11 @@ describe("scoreMatch", () => {
     expect(scoreMatch([react, react, react, react]).score).toBe(10);
     expect(scoreMatch([react, sql, node]).score).toBe(5);
     expect(scoreMatch([node, node, node]).score).toBe(0);
+  });
+
+  it("doesn't let a long list of skills beat somebody who did the work", () => {
+    const listed = scoreMatch(["SQL", "Java basics", "C, C++, Java", "hard working"].map((proof) => ({ ...sql, proof })));
+    expect(listed.score).toBeLessThan(scoreMatch([react, sql, node, node]).score);
   });
 
   it("lists only real gaps, with the missing ones first", () => {
