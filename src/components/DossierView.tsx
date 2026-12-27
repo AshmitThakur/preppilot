@@ -3,7 +3,7 @@ import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
 import { BoardingPass } from "./BoardingPass";
 import { Checklist } from "./Checklist";
-import { PrintButton } from "./PrintButton";
+import { PdfButton } from "./PdfButton";
 import { ResumeMatch } from "./ResumeMatch";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
@@ -60,7 +60,7 @@ export function DossierView({ result }: { result: DossierResult }) {
       <article className="print-sheet wrap-anywhere min-w-0">
         <BoardingPass result={result} />
         <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3">
-          <PrintButton />
+          <PdfButton result={result} />
           {run ? (
             <p className="font-mono text-sm text-muted">
               Written by {run.model} in {(run.latencyMs / 1000).toFixed(1)} s

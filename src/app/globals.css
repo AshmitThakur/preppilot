@@ -278,7 +278,7 @@ mark {
   }
 }
 
-/* "Download PDF" uses the browser's print-to-PDF: hide everything except the brief. */
+/* Printing from the browser: hide everything except the brief. "Download PDF" is made in lib/brief-pdf.tsx. */
 @media print {
   @page {
     size: A4;

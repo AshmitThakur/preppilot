@@ -39,6 +39,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Question checks | `src/lib/questions.ts` | Checks the mix of questions and catches ones the candidate would ask |
 | Resume match | `src/lib/match.ts` | Checks the AI's proof is really in the resume, then works out the score and gaps |
 | Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
+| PDF | `src/lib/brief-pdf.tsx` | Turns a brief into a one-page PDF file, with fonts for English, Hindi and ₹ |
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
 | Practice | `src/app/api/practice/route.ts` | Reads the question from the saved brief and gives feedback through the same fallback chain |
@@ -55,7 +56,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit, and 3.8 Flash is the backup, on "low", the least thinking it allows.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
-- **The PDF is one A4 page.** The text never shrinks to fit. The sources are printed only when the whole list fits at the bottom, and an unusually long brief runs on to a second page.
+- **The PDF is one A4 page.** It is a real file with text you can copy, made in the browser with `@react-pdf/renderer`, which loads only on the first click. If a brief doesn't fit, sources the news doesn't cite go first, then all sources, then the text drops from 9.5pt to 9pt. An unusually long brief gets a second page. Briefs in scripts the PDF fonts don't have open the print window instead.
 - **A usage limit.** Each person gets 10 briefs and 30 practice checks an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
 
 ## Run locally
@@ -68,11 +69,11 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the schemas, the question rules, the resume scoring, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the schemas, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 
-Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Zod.
+Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Zod, react-pdf.
 
 ## What I'd do next
 
