@@ -1,0 +1,142 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { generateDossier } from "./generate";
+import { MODELS, type Model } from "./models";
+import { sampleResult } from "./sample";
+
+// Swap the real AI models for pretend ones, so no test ever calls the internet.
+vi.mock("./models", () => ({ MODELS: [] }));
+
+const input = { company: "Acme Pay", jobDescription: "Build things", resumeText: "My resume", sources: sampleResult.sources };
+const good = JSON.stringify(sampleResult.dossier);
+const withoutRole = JSON.stringify({ ...sampleResult.dossier, role: undefined });
+
+function httpError(status: number) {
+  return Object.assign(new Error(`HTTP ${status}`), { status });
+}
+
+/** A pretend model. Each call uses the next reply; the last one repeats. An Error is thrown. */
+function fakeModel(name: string, ...replies: (string | Error)[]) {
+  let calls = 0;
+  const generate = vi.fn<Model["generate"]>(async () => {
+    const reply = replies[Math.min(calls++, replies.length - 1)];
+    if (reply instanceof Error) throw reply;
+    return reply;
+  });
+  return { name, available: () => true, generate };
+}
+
+function use(...models: Model[]) {
+  MODELS.splice(0, MODELS.length, ...models);
+}
+
+beforeEach(() => {
+  vi.useFakeTimers();
+});
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+/** Runs the chain and skips over any waiting. */
+async function run(overrides: Partial<typeof input> | { resumeText: null } = {}) {
+  const result = generateDossier({ ...input, ...overrides });
+  await vi.runAllTimersAsync();
+  return result;
+}
+
+describe("fallback chain", () => {
+  it("uses the first model when it answers properly", async () => {
+    const [a, b] = [fakeModel("a", good), fakeModel("b", good)];
+    use(a, b);
+    const { dossier, run: info } = await run();
+    expect(dossier).toEqual(sampleResult.dossier);
+    expect(info).toMatchObject({ model: "a", attempts: 1, fellBack: false, errors: [] });
+    expect(b.generate).not.toHaveBeenCalled();
+  });
+
+  it("accepts JSON wrapped in ``` fences", async () => {
+    use(fakeModel("a", "```json\n" + good + "\n```"));
+    expect((await run()).run).toMatchObject({ model: "a", attempts: 1 });
+  });
+
+  it("asks the same model again after bad JSON, and says what was wrong", async () => {
+    const a = fakeModel("a", "Sorry, I can't", good);
+    use(a);
+    expect((await run()).run).toMatchObject({ model: "a", attempts: 2, fellBack: false });
+    expect(a.generate.mock.calls[1][0]).toContain("Your answer was not valid JSON");
+  });
+
+  it("names the missing field when the shape is wrong", async () => {
+    const a = fakeModel("a", withoutRole, good);
+    use(a);
+    await run();
+    expect(a.generate.mock.calls[1][0]).toMatch(/did not match the schema:\nrole:/);
+  });
+
+  it("gives up on a model after 3 bad answers", async () => {
+    const [a, b] = [fakeModel("a", "nope"), fakeModel("b", good)];
+    use(a, b);
+    expect((await run()).run).toMatchObject({ model: "b", attempts: 4, fellBack: true });
+    expect(a.generate).toHaveBeenCalledTimes(3);
+  });
+
+  it.each([
+    ["a 429", httpError(429)],
+    ["a bad key", httpError(400)],
+    ["a dropped connection", new TypeError("fetch failed")],
+    ["a timeout", new DOMException("Timed out", "TimeoutError")],
+  ])("moves straight on after %s", async (_name, error) => {
+    const [a, b] = [fakeModel("a", error, good), fakeModel("b", good)];
+    use(a, b);
+    expect((await run()).run).toMatchObject({ model: "b", attempts: 2 });
+    expect(a.generate).toHaveBeenCalledTimes(1);
+  });
+
+  it("waits 2 seconds after a 503, then tries the same model once more", async () => {
+    const a = fakeModel("a", httpError(503), good);
+    use(a);
+    const result = generateDossier(input);
+    await vi.advanceTimersByTimeAsync(1_900);
+    expect(a.generate).toHaveBeenCalledTimes(1);
+    await vi.advanceTimersByTimeAsync(200);
+    expect((await result).run).toMatchObject({ model: "a", attempts: 2, fellBack: false });
+  });
+
+  it("moves on after a second 503", async () => {
+    const [a, b] = [fakeModel("a", httpError(503)), fakeModel("b", good)];
+    use(a, b);
+    expect((await run()).run).toMatchObject({ model: "b", attempts: 3 });
+  });
+
+  it("skips a model that has no key", async () => {
+    const a = { ...fakeModel("a", good), available: () => false };
+    use(a, fakeModel("b", good));
+    expect((await run()).run).toMatchObject({ model: "b", attempts: 1, fellBack: true, errors: ["a: no API key"] });
+  });
+
+  it("falls back to the template when every model fails", async () => {
+    use(fakeModel("a", httpError(500)), fakeModel("b", httpError(500)));
+    const { dossier, run: info } = await run();
+    expect(info).toMatchObject({ model: "template", attempts: 2, fellBack: true });
+    expect(dossier.questions[0]).toContain("Acme Pay");
+  });
+
+  it("keeps the real reason a call failed in the run log", async () => {
+    use(fakeModel("a", new TypeError("fetch failed", { cause: new Error("ECONNRESET") })), fakeModel("b", good));
+    expect((await run()).run.errors).toEqual(["a attempt 1: call failed (fetch failed: ECONNRESET)"]);
+  });
+
+  it("removes the resume match when there was no resume", async () => {
+    use(fakeModel("a", good));
+    expect((await run({ resumeText: null })).dossier.match).toBeNull();
+  });
+});
+
+describe("model order", () => {
+  it("is Flash, Flash-Lite, then Groq", async () => {
+    vi.stubEnv("GEMINI_MODEL", "");
+    vi.resetModules();
+    const real = await vi.importActual<typeof import("./models")>("./models");
+    expect(real.MODELS.map((m) => m.name)).toEqual(["gemini-3.8-flash", "gemini-3.5-flash-lite", "groq"]);
+    vi.unstubAllEnvs();
+  });
+});

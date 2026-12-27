@@ -57,6 +57,10 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 4. In Supabase, **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs.
 5. `npm run dev` and open http://localhost:3000.
 
+## Tests
+
+`npm test` checks the fallback chain, the schemas, the template and resume reading. It uses pretend AI models, so it needs no keys.
+
 ## Tech
 
 Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Zod.
