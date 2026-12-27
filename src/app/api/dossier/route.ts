@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { DossierRequestSchema } from "@/lib/schema";
 import { research } from "@/lib/research";
 import { readResume } from "@/lib/resume";
+import { isShort } from "@/lib/describe";
 import { generateDossier } from "@/lib/generate";
 import { withinLimit } from "@/lib/limit";
 
@@ -9,7 +10,7 @@ import { withinLimit } from "@/lib/limit";
 export const maxDuration = 120;
 
 /**
- * POST /api/dossier  (multipart form: company, jobDescription, resume?)
+ * POST /api/dossier  (multipart form: company, jobDescription, described?, resume?)
  * Pipeline: check user -> validate input -> check limit -> research -> generate (with fallbacks) -> save.
  */
 export async function POST(request: Request) {
@@ -24,11 +25,12 @@ export async function POST(request: Request) {
   const input = DossierRequestSchema.safeParse({
     company: form.get("company"),
     jobDescription: form.get("jobDescription"),
+    described: form.get("described") === "yes",
   });
   if (!input.success) {
     return Response.json({ error: input.error.issues[0]?.message ?? "Check the form." }, { status: 400 });
   }
-  const { company, jobDescription } = input.data;
+  const { company, jobDescription, described } = input.data;
 
   if (!(await withinLimit(supabase, "brief"))) {
     return Response.json({ error: "You've reached the limit of 10 briefs an hour. Try again later." }, { status: 429 });
@@ -48,7 +50,7 @@ export async function POST(request: Request) {
   const { sources, ok: researchOk } = await research(company);
   if (!researchOk) notes.push("Live research was unavailable, so company facts and news may be missing.");
 
-  const { dossier, run } = await generateDossier({ company, jobDescription, resumeText, sources });
+  const { dossier, run } = await generateDossier({ company, jobDescription, resumeText, sources, short: described || isShort(jobDescription) });
   if (run.errors.length) console.warn("model problems:", run.errors);
   if (run.model === "template") notes.push("Every AI model failed, so this is a basic version of the brief.");
 

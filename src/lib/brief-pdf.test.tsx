@@ -30,6 +30,11 @@ describe("the PDF", () => {
     }
   });
 
+  it("says so when the brief is based on a short description", async () => {
+    expect((await read(withDossier({ short: true }))).text).toContain("only a rough guide");
+    expect((await read(sampleResult)).text).not.toContain("rough guide");
+  });
+
   it("keeps every letter when text is copied out", async () => {
     expect((await read(sampleResult)).text).toContain("engineering office in Pune");
   });

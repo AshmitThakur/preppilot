@@ -5,7 +5,7 @@ export const MAX_RESUME_BYTES = 4 * 1024 * 1024; // 4 MB
 
 /** How many times one person can use the AI, or search for news, in an hour. */
 // One pushback practice is 3 requests, and up to 3 recordings.
-const PER_HOUR = { brief: 10, practice: 30, updates: 10, voice: 40, pushback: 30 };
+const PER_HOUR = { brief: 10, practice: 30, updates: 10, voice: 40, pushback: 30, describe: 20, jobPost: 10 };
 
 /**
  * Notes this request in the runs table, then says whether the person is still within the limit.

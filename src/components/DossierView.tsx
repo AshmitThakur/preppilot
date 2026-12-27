@@ -1,5 +1,6 @@
 import { companyLines } from "@/lib/company";
 import { formatDate } from "@/lib/date";
+import { SHORT_NOTE, SHORT_NOTE_NO_MATCH } from "@/lib/describe";
 import type { Source } from "@/lib/research";
 import type { DossierResult } from "@/lib/types";
 import { BeforeYouWalkIn } from "./BeforeYouWalkIn";
@@ -97,6 +98,7 @@ export function DossierView({ result, isSample }: { result: DossierResult; isSam
           <p className="shrink-0 text-[9.5pt] text-muted">Interview brief, {formatDate(date, "long")}</p>
         </header>
 
+        {dossier.short ? <p className="problem mt-6 print:mt-1 print:text-[9.5pt]">{dossier.match ? SHORT_NOTE : SHORT_NOTE_NO_MATCH}</p> : null}
         {notes.length ? (
           <div className="no-print problem mt-6 space-y-1">
             {notes.map((note) => (
@@ -118,7 +120,9 @@ export function DossierView({ result, isSample }: { result: DossierResult; isSam
             {dossier.match ? (
               <ResumeMatch match={dossier.match} />
             ) : (
-              <p className="text-muted">No resume match in this brief. To get one, add your resume when you make a brief.</p>
+              <p className="text-muted">
+                No resume match in this brief. To get one, add your resume{dossier.short ? ", and say what the job asks for," : ""} when you make a brief.
+              </p>
             )}
             {dossier.eligibility?.length ? (
               <p className="border-t border-rule pt-3 print:border-0 print:pt-0">

@@ -66,14 +66,15 @@ export function isOnlyListed(proof: string): boolean {
 }
 
 /** What is wrong with the AI's list of requirements, in words it can act on. Null when it's fine. */
-export function requirementsProblem(requirements: AiRequirement[], resumeText: string): string | null {
+export function requirementsProblem(requirements: AiRequirement[], resumeText: string, minDuties = MIN_DUTIES): string | null {
   const duties = requirements.filter((r) => r.kind === "duty").length;
-  if (requirements.length && duties < MIN_DUTIES) {
-    return `Only ${duties} requirements are of kind duty. Include at least ${MIN_DUTIES} of the main things the person will do in this job.`;
+  if (requirements.length && duties < minDuties) {
+    return `Only ${duties} requirements are of kind duty. Include at least ${minDuties} of the main things the person will do in this job.`;
   }
   for (const { requirement, proof, status, gap } of requirements) {
     if (ELIGIBILITY.test(requirement)) {
-      return `"${requirement}" is about who can apply. Move it to "eligibility" and add a real duty or skill instead.`;
+      const instead = minDuties ? "and add a real duty or skill instead" : "and leave it out here";
+      return `"${requirement}" is about who can apply. Move it to "eligibility" ${instead}.`;
     }
     const proven = comesFrom(proof, resumeText);
     if (status !== "missing" && !proven) {

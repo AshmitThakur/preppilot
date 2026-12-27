@@ -43,8 +43,8 @@ const BriefSchema = z.object({
 });
 
 /** With a resume, the AI also has to go through the job's main duties and requirements one by one. */
-const BriefWithResumeSchema = BriefSchema.extend({
-  requirements: z
+const requirementsOf = (min: number) =>
+  z
     .array(
       z.object({
         kind: z.enum(REQUIREMENT_KINDS).describe("duty: something the person will do in this job. skill: something the company looks for"),
@@ -54,9 +54,12 @@ const BriefWithResumeSchema = BriefSchema.extend({
         gap: z.string().describe("What the resume doesn't show, under 10 words. Empty when met"),
       }),
     )
-    .min(MIN_REQUIREMENTS)
+    .min(min)
     .max(MAX_REQUIREMENTS)
-    .describe("Most important first"),
+    .describe("Most important first");
+
+const BriefWithResumeSchema = BriefSchema.extend({
+  requirements: requirementsOf(MIN_REQUIREMENTS),
   weakest: z
     .object({
       requirement: z.string().min(1).describe("The requirement above with the thinnest proof, in the same words"),
@@ -65,15 +68,22 @@ const BriefWithResumeSchema = BriefSchema.extend({
     .describe("Needed even when everything is met"),
 });
 
+/** A few words about a job may name only one requirement, or none. Asking for six would make the AI invent them. */
+const ShortBriefWithResumeSchema = BriefWithResumeSchema.extend({
+  requirements: requirementsOf(0),
+  weakest: z.object({ requirement: z.string(), prepare: z.string() }).describe("The requirement above with the thinnest proof, and what to prepare. Empty if there are no requirements"),
+});
+
 export type AiBrief = z.infer<typeof BriefSchema> & Partial<z.infer<typeof BriefWithResumeSchema>>;
 
 /** The AI's answer is checked against this. Anything that doesn't match is retried or handed to the next model. */
-export function briefSchema(resumeText: string | null): z.ZodType<AiBrief> {
-  const shape: z.ZodType<AiBrief> = resumeText === null ? BriefSchema : BriefWithResumeSchema;
+export function briefSchema(resumeText: string | null, short = false): z.ZodType<AiBrief> {
+  const withResume = short ? ShortBriefWithResumeSchema : BriefWithResumeSchema;
+  const shape: z.ZodType<AiBrief> = resumeText === null ? BriefSchema : withResume;
   return shape.superRefine((brief, ctx) => {
     const problems = {
       questions: questionsProblem(brief.questions, resumeText !== null),
-      requirements: requirementsProblem(brief.requirements ?? [], resumeText ?? ""),
+      requirements: requirementsProblem(brief.requirements ?? [], resumeText ?? "", short ? 0 : undefined),
     };
     for (const [path, message] of Object.entries(problems)) {
       if (message) ctx.addIssue({ code: "custom", path: [path], message });
@@ -87,6 +97,7 @@ export type Dossier = Omit<AiBrief, "company" | "questions" | "requirements" | "
   questions: string[];
   match: Match | null;
   eligibility?: string[]; // older briefs don't have it
+  short?: boolean; // made from a few words about the job, so everything about it is a rough guide
 };
 
 /** The feedback on one practice answer. */
@@ -115,8 +126,12 @@ export const DossierRequestSchema = z.object({
   jobDescription: z
     .string("Paste the job description.")
     .trim()
-    .min(80, "Paste at least a few lines of the job description.")
     .max(20000, "That job description is too long. Keep it under 20,000 characters."),
+  // True when they told us about the job instead of pasting a post. Then the role alone is enough.
+  described: z.boolean().default(false),
+}).refine((r) => r.jobDescription.length >= (r.described ? 10 : 80), {
+  path: ["jobDescription"],
+  error: (issue) => ((issue.input as { described?: boolean }).described ? "Say what the job is called." : "Paste at least a few lines of the job description."),
 });
 
 /** What the browser sends to /api/practice. The question itself is read from the saved brief. */

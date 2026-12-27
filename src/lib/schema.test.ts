@@ -56,6 +56,12 @@ describe("what the browser sends", () => {
     expect(result.error?.issues[0].message).toBe("Paste at least a few lines of the job description.");
   });
 
+  it("lets a short one through when they told us about the job, but not an empty one", () => {
+    const told = (jobDescription: string) => DossierRequestSchema.safeParse({ company: "Acme", jobDescription, described: true });
+    expect(told("Role: Data analyst\n- SQL").success).toBe(true);
+    expect(told("Role: ").error?.issues[0].message).toBe("Say what the job is called.");
+  });
+
   it("explains missing and overlong fields in plain words", () => {
     const messages = (value: unknown) => DossierRequestSchema.safeParse(value).error?.issues.map((i) => i.message);
     expect(messages({ company: null, jobDescription: null })).toEqual(["Enter the company name.", "Paste the job description."]);

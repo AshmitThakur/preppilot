@@ -39,7 +39,7 @@ export function BoardingPass({ result, heading: Company = "h1" }: { result: Doss
               <span className="capitalize sm:normal-case">match</span>
             </>
           ) : (
-            "Questions"
+            <span className="-mx-1 whitespace-nowrap tracking-tighter sm:mx-0 sm:tracking-normal">Questions</span>
           )}
         </p>
         <div className="flex flex-1 flex-col justify-between gap-2 p-4 sm:px-5 sm:pt-5 sm:pb-6">
@@ -47,6 +47,7 @@ export function BoardingPass({ result, heading: Company = "h1" }: { result: Doss
             <span className="headline text-5xl text-ink sm:text-7xl">{match ? match.score : questions.length}</span>
             {match ? <span className="font-mono text-sm sm:text-lg">/10</span> : null}
           </p>
+          {match && dossier.short ? <p className="font-mono text-sm font-semibold">Rough guide</p> : null}
           {match?.requirements ? (
             <p className="font-mono text-sm text-muted">
               <span className="sm:hidden">

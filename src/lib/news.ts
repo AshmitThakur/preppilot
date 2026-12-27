@@ -2,7 +2,7 @@
  * Chooses which news pages the brief may use. The search finds up to 20 pages, and many of them are lists of
  * headlines, share prices, copies of the same story, or about another company with the same name.
  */
-export type NewsPage = { title: string; url: string; content: string; published_date?: string | null };
+export type NewsPage = { title: string; url: string; content: string; published_date?: string | null; raw_content?: string | null };
 
 const MAX_NEWS = 5;
 const ENOUGH_NEWS = 3; // with this many from known places, other sites aren't needed

@@ -1,6 +1,7 @@
 import { Document, Font, Link, Page, StyleSheet, Text, View, type DocumentProps } from "@react-pdf/renderer";
 import { companyLines } from "./company";
 import { formatDate } from "./date";
+import { SHORT_NOTE, SHORT_NOTE_NO_MATCH } from "./describe";
 import type { DossierResult } from "./types";
 
 /*
@@ -122,6 +123,8 @@ function briefDocument(result: DossierResult, layout: Layout, onPages: (pages: n
           <Text style={styles.company}>{company}</Text>
           <Text style={[styles.date, text]}>Interview brief, {formatDate(createdAt ? new Date(createdAt) : new Date(), "long")}</Text>
         </View>
+
+        {dossier.short ? <Text style={[styles.bold, text, { paddingBottom: 5 }]}>{match ? SHORT_NOTE : SHORT_NOTE_NO_MATCH}</Text> : null}
 
         <Section title="Likely questions">
           {dossier.questions.map((question, i) => (

@@ -12,15 +12,29 @@ type Props = {
   onChange: (value: string) => void;
   onBusy: (busy: boolean) => void; // true while recording or turning it into text, so nothing is sent too early
   disabled?: boolean;
+  about?: "job"; // they are describing a job, not answering a question
+  maxSeconds?: number;
+  minLength?: number;
+  rows?: number;
+  placeholder?: string;
 };
 
 const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, "0")}`;
+
+function MicIcon() {
+  return (
+    <svg aria-hidden viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" className="mr-1.5 inline size-4 align-[-3px]">
+      <rect x="5.75" y="1.5" width="4.5" height="8" rx="2.25" />
+      <path d="M3 7.5a5 5 0 0 0 10 0M8 12.5v2" />
+    </svg>
+  );
+}
 
 /**
  * A box to answer in, by typing or by voice. Speech becomes text in the same box, so it can always be read and
  * corrected, and nothing uses it until a button is pressed.
  */
-export function AnswerBox({ id, label, value, onChange, onBusy, disabled }: Props) {
+export function AnswerBox({ id, label, value, onChange, onBusy, disabled, about, maxSeconds = MAX_SECONDS, minLength = 20, rows = 5, placeholder }: Props) {
   const [state, setState] = useState<"idle" | "starting" | "recording" | "writing">("idle");
   const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
@@ -65,7 +79,7 @@ export function AnswerBox({ id, label, value, onChange, onBusy, disabled }: Prop
     window.speechSynthesis?.cancel(); // don't record the browser's own voice
     wanted.current = true;
     try {
-      const started = await startRecording(setSeconds, finish);
+      const started = await startRecording(setSeconds, finish, maxSeconds);
       if (!wanted.current) {
         started.cancel();
         setState("idle");
@@ -97,9 +111,10 @@ export function AnswerBox({ id, label, value, onChange, onBusy, disabled }: Prop
     try {
       const body = new FormData();
       body.set("audio", audio);
+      if (about) body.set("about", about);
       const { transcript } = await post<{ transcript: string }>("/api/transcribe", { body });
       if (!transcript) {
-        setError("We didn't hear anything. Check your microphone and try again, or type your answer.");
+        setError("We didn't hear anything. Check your microphone and try again, or type instead.");
         return;
       }
       // After anything that is already there, so a second recording adds to the first.
@@ -120,13 +135,13 @@ export function AnswerBox({ id, label, value, onChange, onBusy, disabled }: Prop
         id={id}
         aria-label={label}
         required
-        minLength={20}
+        minLength={minLength}
         maxLength={4000}
-        rows={5}
+        rows={rows}
         value={value}
         disabled={disabled}
         onChange={(e) => onChange(e.target.value)}
-        placeholder={hasMic ? "Type it, or answer aloud" : "Write it the way you would say it"}
+        placeholder={placeholder ?? (hasMic ? "Type it, or answer aloud" : "Write it the way you would say it")}
         className="field resize-y"
       />
       {hasMic ? (
@@ -138,13 +153,14 @@ export function AnswerBox({ id, label, value, onChange, onBusy, disabled }: Prop
             </>
           ) : (
             <button type="button" onClick={record} disabled={disabled || busy} className="btn-plain text-sm">
-              {state === "writing" ? "Writing it down..." : state === "starting" ? "Starting..." : "Answer aloud"}
+              <MicIcon />
+              {state === "writing" ? "Writing it down..." : state === "starting" ? "Starting..." : about ? "Say it aloud" : "Answer aloud"}
             </button>
           )}
           {state === "recording" ? (
             <p className="font-mono text-sm">
               <span className="sr-only">Recording </span>
-              {clock(seconds)} of {clock(MAX_SECONDS)}
+              {clock(seconds)} of {clock(maxSeconds)}
             </p>
           ) : null}
           {/* Said once when it changes, not every second. */}

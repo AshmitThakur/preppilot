@@ -1,5 +1,6 @@
 import { isSocial, newsStart, OUTLETS, pickNew, pickNews, pickResults, resultsStart, type NewsPage } from "./news";
 import type { NewsUpdate } from "./interview";
+import { JOB_SITES, pickJobPosts, type JobPost } from "./job-posts";
 
 /**
  * Web research step: asks Tavily what the company does, who owns it, who it competes with, and for its latest
@@ -45,6 +46,20 @@ const searchDated = (query: string, start: string) =>
 
 /** Not "latest news": that finds pages with that title, which are lists and not stories. */
 const searchNews = (company: string, start: string) => searchDated(`${company} company announces`, start);
+
+/** "Find the job post": open jobs seen in the last month. Throws when the search fails. */
+export async function findJobPosts(company: string, role: string): Promise<JobPost[]> {
+  const pages = await tavilySearch({
+    query: `${role} at ${company} job`,
+    topic: "general",
+    max_results: 15,
+    time_range: "month",
+    include_raw_content: "text", // the whole page, because the post itself is what they need
+    include_domains: JOB_SITES,
+    include_domains_mode: "prefer",
+  });
+  return pickJobPosts(pages, company, role);
+}
 
 const isoDate = (date?: string | null) => (date ? new Date(date).toISOString().slice(0, 10) : undefined);
 

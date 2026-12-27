@@ -39,7 +39,7 @@ afterEach(() => {
 });
 
 /** Runs the chain and skips over any waiting. */
-async function run(overrides: Partial<typeof input> | { resumeText: null } = {}) {
+async function run(overrides: Partial<typeof input> | { resumeText: null } | { short: true; jobDescription?: string } = {}) {
   const result = generateDossier({ ...input, ...overrides });
   await vi.runAllTimersAsync();
   return result;
@@ -226,5 +226,44 @@ describe("company facts", () => {
     expect(dossier.role).toBe(sampleResult.dossier.role);
     expect(dossier.company).not.toHaveProperty("size");
     expect(b.generate).not.toHaveBeenCalled();
+  });
+});
+
+describe("a brief from a short description", () => {
+  const shortBrief = (count: number) => JSON.stringify({ ...aiBrief, requirements: aiBrief.requirements?.slice(0, count), weakest: { requirement: "", prepare: "" } });
+
+  it("may have one requirement, and is marked as a rough guide", async () => {
+    use(fakeModel("a", shortBrief(1)));
+    const { dossier, run: info } = await run({ short: true, jobDescription: "Role: Frontend Intern\n- Know React" });
+    expect(info).toMatchObject({ model: "a", attempts: 1 });
+    expect(dossier.short).toBe(true);
+    expect(dossier.match?.requirements).toHaveLength(1);
+    expect(dossier.role).toBe("Frontend Intern. What you told us: Know React.");
+  });
+
+  it("drops requirements they never mentioned, and never scores the job title", async () => {
+    use(fakeModel("a", shortBrief(3)));
+    const some = await run({ short: true, jobDescription: "Role: Frontend Intern\n- Know React" });
+    expect(some.dossier.match?.requirements?.map((r) => r.requirement)).toEqual(["React"]);
+    const none = await run({ short: true, jobDescription: "Role: React Developer\n" });
+    expect(none.dossier.match).toBeNull();
+    expect(none.dossier.role).toBe("React Developer. You didn't tell us anything else about the job.");
+  });
+
+  it("has no match score when they named no requirements", async () => {
+    use(fakeModel("a", shortBrief(0)));
+    expect((await run({ short: true })).dossier.match).toBeNull();
+  });
+
+  it("isn't allowed for a real job description", async () => {
+    use(fakeModel("a", shortBrief(1), good));
+    const { dossier, run: info } = await run();
+    expect(info.attempts).toBe(2);
+    expect(dossier).not.toHaveProperty("short");
+  });
+
+  it("is still marked when every model fails", async () => {
+    use(fakeModel("a", httpError(500)));
+    expect((await run({ short: true })).dossier.short).toBe(true);
   });
 });

@@ -1,4 +1,5 @@
 import type { z } from "zod";
+import { roleInTheirWords, wasMentioned } from "./describe";
 import { briefSchema, toJsonSchema, type AiBrief, type Dossier } from "./schema";
 import { bestFacts, checkFacts, resultsHeadline } from "./company";
 import { comesFrom, scoreMatch } from "./match";
@@ -30,6 +31,7 @@ type Input = {
   jobDescription: string;
   resumeText: string | null;
   sources: Source[];
+  short?: boolean; // only a few words about the job, and no real job description
 };
 
 /** The real reason a call failed. fetch only says "fetch failed" and hides the details in `cause`. */
@@ -148,7 +150,7 @@ export async function askModels<T>(
 export async function generateDossier(input: Input): Promise<{ dossier: Dossier; run: RunInfo }> {
   const factsOf = (brief: AiBrief) => checkFacts(brief.company, input.sources, input.company);
   let firstTry: ReturnType<typeof factsOf> | null = null;
-  const { data, run } = await askModels(buildPrompt(input), briefSchema(input.resumeText), {
+  const { data, run } = await askModels(buildPrompt(input), briefSchema(input.resumeText, input.short), {
     improve(brief) {
       firstTry = factsOf(brief);
       const { problems } = firstTry;
@@ -158,9 +160,11 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
   });
 
   // Every model failed: a basic brief built from the research alone, so the user still gets something.
-  if (!data) return { dossier: templateDossier(input), run: { ...run, model: "template" } };
+  if (!data) return { dossier: { ...templateDossier(input), ...(input.short ? { short: true } : {}) }, run: { ...run, model: "template" } };
 
-  const { requirements, weakest, ...brief } = data;
+  const { requirements: judged, weakest, ...brief } = data;
+  // From a short description, keep only the requirements they really mentioned.
+  const requirements = input.short ? judged?.filter((r) => wasMentioned(r.requirement, input.jobDescription)) : judged;
   const facts = factsOf(data);
   const dossier = {
     ...brief,
@@ -173,7 +177,8 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
     // The check above made sure at least 8 are left.
     questions: data.questions.map((q) => q.question).filter((q) => !askedByCandidate(q)),
     // The AI only judges each requirement. The score and gaps are worked out here.
-    match: requirements && input.resumeText ? scoreMatch(requirements, weakest) : null,
+    match: requirements?.length && input.resumeText ? scoreMatch(requirements, requirements.length === judged?.length ? weakest : undefined) : null,
+    ...(input.short ? { short: true, role: roleInTheirWords(input.jobDescription) ?? brief.role } : {}),
   };
   return { dossier, run: { ...run, model: run.model ?? "template" } };
 }
