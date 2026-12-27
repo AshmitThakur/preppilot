@@ -9,7 +9,7 @@ Paste a job description. Get a one-page brief on the company, the role, and what
 Sign in, enter a company and a job description, optionally upload your resume, and in about a minute you get a brief with six sections:
 
 1. Company in brief
-2. Recent news, each linked to its source
+2. News from the last six months, each with its date and a link to its source
 3. The role, in plain words
 4. 8 to 10 likely interview questions: the role, your resume, behaviour and one short case
 5. Resume match: a score out of 10, with your best proof or the gap for each main requirement
@@ -26,14 +26,15 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
                                          ^                       |
                                          |  invalid / error      | valid
                                     Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
-              (retry x2, then 3.8 Flash, then Groq, then a template)
+              (retry x2, then 3.1 Flash-Lite, 3.8 Flash, Groq, then a template)
 ```
 
 | Step | File | What it does |
 | --- | --- | --- |
 | Research | `src/lib/research.ts` | Two Tavily searches (overview + news), merged into numbered sources, each marked overview or news |
+| News | `src/lib/news.ts` | Picks up to five recent, dated stories: the company's own site and known outlets first, no list pages, share prices or repeats |
 | Prompt | `src/lib/prompt.ts` | Gives the model only the research, the job description and the resume, plus the JSON Schema |
-| Models | `src/lib/models.ts` | Two Gemini models on one key (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
+| Models | `src/lib/models.ts` | Three Gemini models on one key (structured JSON output) and Groq (OpenAI-compatible API) behind one interface |
 | Fallback chain | `src/lib/generate.ts` | Up to 3 attempts per model, errors fed back into the retry prompt; a busy model (503) gets one more try after 2 seconds; other outages skip to the next model |
 | Validation | `src/lib/schema.ts` | Zod schema for the whole dossier; also exported as JSON Schema for the model |
 | Question checks | `src/lib/questions.ts` | Checks the mix of questions and catches ones the candidate would ask |
@@ -48,16 +49,20 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Design decisions
 
-- **Gemini 3.5 Flash-Lite, then Gemini 3.8 Flash, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
+- **Two Gemini Flash-Lites, then Gemini 3.8 Flash, then Groq, then a template.** Free tiers rate-limit and models get overloaded, and a demo that crashes on a 429 looks broken. The user always gets a brief.
 - **Schema validation with retries.** Models sometimes return malformed or incomplete JSON. Every answer is parsed against a Zod schema, and the validation errors go back into the next prompt.
 - **Checks that code can do aren't left to the prompt.** The AI labels each question, and code checks the mix and drops any that the candidate would ask. If fewer than 8 good ones are left, it goes back with the reason.
-- **The score is worked out, not guessed.** The AI picks 6 to 8 of the job's main duties and requirements, marks each as met, partly met or missing, and copies proof from the resume. Code checks the proof is really there, lowers "met" to "partly" when a skill is only listed, then counts 1, 0.5 or 0 points. The year, degree and location are shown separately and not scored. Gaps come only from requirements that aren't met, so they can't contradict the strengths. When everything is met, the brief still names the weakest one to prepare for.
+- **The score is worked out, not guessed.** The AI picks 6 to 8 of the job's main duties and requirements, marks each as met, partly met or missing, and copies proof from the resume. Code checks the proof is really there, lowers "met" to "partly" when a skill is only listed, then counts 1, 0.5 or 0 points, and 0.25 for a skill that is only listed. The year, degree and location are shown separately and not scored. Gaps come only from requirements that aren't met, so they can't contradict the strengths. When everything is met, the brief still names the weakest one to prepare for.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
-- **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit, and 3.8 Flash is the backup, on "low", the least thinking it allows.
+- **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit. When it is busy, the older 3.1 Flash-Lite steps in, because 3.8 Flash is slower and the free tier only allows it 20 requests a day.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 - **The PDF is one A4 page.** It is a real file with text you can copy, made in the browser with `@react-pdf/renderer`, which loads only on the first click. If a brief doesn't fit, sources the news doesn't cite go first, then all sources, then the text drops from 9.5pt to 9pt. An unusually long brief gets a second page. Briefs in scripts the PDF fonts don't have open the print window instead.
 - **A usage limit.** Each person gets 10 briefs and 30 practice checks an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
+
+## How good is it?
+
+[EVALUATION.md](EVALUATION.md) has the results of running PrepPilot on 20 job descriptions and 5 made-up resumes, before and after five rounds of fixes, including what didn't work. `npm run eval -- <name>` runs it again.
 
 ## Run locally
 
@@ -69,7 +74,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the schemas, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, the schemas, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 
