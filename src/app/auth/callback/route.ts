@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
-/** The magic link lands here with a one-time code, which we swap for a session cookie. */
+/** Google sign-in and email links both land here with a one-time code, which we swap for a session cookie. */
 export async function GET(request: Request) {
   const url = new URL(request.url);
   const code = url.searchParams.get("code");

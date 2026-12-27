@@ -62,6 +62,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **The score is worked out, not guessed.** The AI picks 6 to 8 of the job's main duties and requirements, marks each as met, partly met or missing, and copies proof from the resume. Code checks the proof is really there, lowers "met" to "partly" when a skill is only listed, then counts 1, 0.5 or 0 points, and 0.25 for a skill that is only listed. The year, degree and location are shown separately and not scored. Gaps come only from requirements that aren't met, so they can't contradict the strengths. When everything is met, the brief still names the weakest one to prepare for.
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
 - **The fast model goes first.** Gemini 3.8 Flash was first, but it ran out of time on real briefs while Flash-Lite answered in about 4 seconds. So Flash-Lite leads with a 15-second limit. When it is busy, the older 3.1 Flash-Lite steps in, because 3.8 Flash is slower and the free tier only allows it 20 requests a day.
+- **Google sign-in first, email links second.** Supabase's built-in email only sends to the project's own team, twice an hour. Google needs no email from us. Both ways come back to `/auth/callback`.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
 - **The PDF is one A4 page.** It is a real file with text you can copy, made in the browser with `@react-pdf/renderer`, which loads only on the first click. If a brief doesn't fit, sources the news doesn't cite go first, then all sources, then the text drops from 9.5pt to 9pt. An unusually long brief gets a second page. Briefs in scripts the PDF fonts don't have open the print window instead.
@@ -79,11 +80,12 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 2. Copy `.env.example` to `.env.local` and fill in your keys.
 3. In Supabase, open **SQL Editor**, paste `supabase/migrations/001_init.sql` and run it. Then do the same with `002_interview.sql`.
 4. In Supabase, **Authentication -> URL Configuration**: set Site URL to `http://localhost:3000` and add `http://localhost:3000/auth/callback` to Redirect URLs.
-5. `npm run dev` and open http://localhost:3000.
+5. For "Continue with Google": in [Google Auth Platform](https://console.cloud.google.com/auth/clients), create a **Web application** client. Its redirect URI is the callback URL shown in Supabase under **Authentication -> Sign In / Providers -> Google**. Paste the client ID and secret into that same Supabase page, not into `.env.local`.
+6. `npm run dev` and open http://localhost:3000.
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the choice of news, interview dates, the calendar file, the schemas, the pushback quotes, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, interview dates, the calendar file, the schemas, the pushback quotes, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 
