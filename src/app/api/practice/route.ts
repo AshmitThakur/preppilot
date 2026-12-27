@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { FeedbackSchema, PracticeRequestSchema, type Dossier } from "@/lib/schema";
 import { buildFeedbackPrompt } from "@/lib/prompt";
 import { askModels } from "@/lib/generate";
+import { withinLimit } from "@/lib/limit";
 
 export const maxDuration = 120;
 
@@ -33,6 +34,10 @@ export async function POST(request: Request) {
   const question = dossier?.questions[questionIndex];
   if (!saved || !dossier || !question) {
     return Response.json({ error: "Couldn't find that question." }, { status: 404 });
+  }
+
+  if (!(await withinLimit(supabase, "practice"))) {
+    return Response.json({ error: "You've checked 30 answers this hour. Take a break and try again later." }, { status: 429 });
   }
 
   const prompt = buildFeedbackPrompt({ company: saved.company, role: dossier.role, question, answer });

@@ -9,7 +9,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 
 | # | Problem | How I know | Status |
 | --- | --- | --- | --- |
-| 1 | **No usage limit.** One signed-in person can use up the whole free AI and search quota. | Sent 30 briefs at once from one account. All 30 were accepted. | Open |
+| 1 | **No usage limit.** One signed-in person can use up the whole free AI and search quota. | Sent 30 briefs at once from one account. All 30 were accepted. | Fixed |
 | 2 | **Login cookies could be cached or lost.** When Supabase renews a login it asks for "never cache this" headers, and `proxy.ts` ignores them. Cookies are also dropped when it redirects. | Supabase's docs for `setAll`; `/login` is sent with a one-year shared cache header. | Open |
 | 3 | **A slow AI can leave people with nothing.** Three models with three 30-second tries each is up to 270 seconds, but the server is stopped at 120. The template never gets a chance. | Worked out from `generate.ts` and `maxDuration`. | Open |
 | 4 | **Invented news can be shown as real.** If the AI cites a source that doesn't exist, the headline still appears, just without a link. | With research switched off, the brief still listed news. | Open |

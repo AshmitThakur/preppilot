@@ -3,13 +3,14 @@ import { DossierRequestSchema } from "@/lib/schema";
 import { research } from "@/lib/research";
 import { readResume } from "@/lib/resume";
 import { generateDossier } from "@/lib/generate";
+import { withinLimit } from "@/lib/limit";
 
 // Model calls can take a while; allow up to 2 minutes on Vercel.
 export const maxDuration = 120;
 
 /**
  * POST /api/dossier  (multipart form: company, jobDescription, resume?)
- * Pipeline: check user -> validate input -> research -> generate (with fallbacks) -> save.
+ * Pipeline: check user -> validate input -> check limit -> research -> generate (with fallbacks) -> save.
  */
 export async function POST(request: Request) {
   const supabase = await createClient();
@@ -27,6 +28,10 @@ export async function POST(request: Request) {
     return Response.json({ error: input.error.issues[0]?.message ?? "Check the form." }, { status: 400 });
   }
   const { company, jobDescription } = input.data;
+
+  if (!(await withinLimit(supabase, "brief"))) {
+    return Response.json({ error: "You've reached the limit of 10 briefs an hour. Try again later." }, { status: 429 });
+  }
 
   const notes: string[] = [];
 

@@ -48,6 +48,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **Outages vs bad answers.** A malformed answer is retried on the same model. A timeout or HTTP error moves straight to the next one, except a 503 ("busy"), which gets one more try after 2 seconds because it often clears up. A 429 or a bad key won't.
 - **Row-level security instead of filtering in code.** The database itself refuses to return another user's rows, even if the app code has a bug.
 - **A run log.** Every brief records which model answered, how many attempts it took and how long it ran.
+- **A usage limit.** Each person gets 10 briefs and 30 practice checks an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
 
 ## Run locally
 
