@@ -4,7 +4,7 @@ import { useState } from "react";
 import { post } from "@/lib/post";
 import type { Feedback } from "@/lib/schema";
 
-/** A small "Practice" link under a question: write an answer, get feedback on it. */
+/** The "Practice" button on a question card: write an answer, get feedback on it. */
 export function PracticeQuestion({ dossierId, index, question }: { dossierId: string; index: number; question: string }) {
   const [answer, setAnswer] = useState("");
   const [loading, setLoading] = useState(false);
@@ -30,9 +30,9 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
   }
 
   return (
-    <details className="no-print">
-      <summary className="w-fit cursor-pointer py-1.5 pr-3 text-sm font-semibold">Practice</summary>
-      <form onSubmit={submit} className="mb-4 mt-2 space-y-2">
+    <details className="no-print mt-3">
+      <summary className="btn-plain w-fit list-none text-sm [&::-webkit-details-marker]:hidden">Practice</summary>
+      <form onSubmit={submit} className="mt-3 space-y-2">
         <textarea
           aria-label={`Your answer to: ${question}`}
           required
@@ -57,7 +57,7 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
       </form>
 
       {feedback ? (
-        <div role="status" className="mb-4 space-y-2 border-l-2 border-rule pl-4">
+        <div role="status" className="mt-4 space-y-2">
           <Points title="What worked" items={feedback.good} />
           <Points title="What's missing" items={feedback.missing} />
           <p>

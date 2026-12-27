@@ -32,6 +32,15 @@ body {
   font-family: var(--font-sans), system-ui, sans-serif;
 }
 
+/* A stroke of highlighter, neat on every line when the text wraps. */
+mark {
+  background: var(--mark);
+  color: var(--ink);
+  padding: 0.1em 0.25em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
 /* Whatever the keyboard has reached gets a thick outline. */
 :focus-visible {
   outline: 3px solid var(--ink);
