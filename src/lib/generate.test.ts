@@ -135,6 +135,13 @@ describe("fallback chain", () => {
     expect((await run()).run.errors).toEqual(["a attempt 1: call failed (fetch failed: ECONNRESET)"]);
   });
 
+  it("drops news that cites a source we never found", async () => {
+    const news = [...sampleResult.dossier.news, { headline: "Made up", source: 99 }];
+    use(fakeModel("a", JSON.stringify({ ...sampleResult.dossier, news })));
+    expect((await run()).dossier.news).toEqual(sampleResult.dossier.news);
+    expect((await run({ sources: [] })).dossier.news).toEqual([]);
+  });
+
   it("removes the resume match when there was no resume", async () => {
     use(fakeModel("a", good));
     expect((await run({ resumeText: null })).dossier.match).toBeNull();

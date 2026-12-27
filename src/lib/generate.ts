@@ -134,7 +134,12 @@ export async function generateDossier(input: Input): Promise<{ dossier: Dossier;
   // Every model failed: a basic brief built from the research alone, so the user still gets something.
   if (!data) return { dossier: templateDossier(input), run: { ...run, model: "template" } };
 
-  // Without a resume there is nothing to match against, whatever the model said.
-  const dossier = input.resumeText ? data : { ...data, match: null };
+  const dossier = {
+    ...data,
+    // Drop news that cites a source we never found: it can't be checked, and may be made up.
+    news: data.news.filter((item) => input.sources.some((source) => source.n === item.source)),
+    // Without a resume there is nothing to match against, whatever the model said.
+    match: input.resumeText ? data.match : null,
+  };
   return { dossier, run: { ...run, model: run.model ?? "template" } };
 }
