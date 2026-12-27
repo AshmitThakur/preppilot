@@ -108,6 +108,10 @@ export function DossierForm() {
             onChange={(e) => setResume(e.target.files?.[0] ?? null)}
             className="mt-1 block w-full text-sm file:mr-3 file:rounded-md file:border file:border-rule file:bg-sheet file:px-3 file:py-1.5 file:text-sm"
           />
+          <p className="mt-2 text-sm text-muted">
+            Your job description and resume go to an AI service (Google or Groq) to write the brief. Google may use them
+            to improve its products. We save the brief and job description, but not the resume.
+          </p>
         </div>
 
         <button
