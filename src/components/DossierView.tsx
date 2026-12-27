@@ -145,9 +145,10 @@ export function DossierView({ result }: { result: DossierResult }) {
               <Section id="sources" title="Sources">
                 <ol className="print:text-[9pt] print:leading-[1.2]">
                   {sources.map((s) => (
-                    <li key={s.n}>
-                      [{s.n}]{" "}
-                      <a href={s.url} target="_blank" rel="noreferrer" className="text-link inline-block py-0.5 print:py-0">
+                    // Side by side, so a long title wraps under itself and not under the number.
+                    <li key={s.n} className="flex gap-1.5">
+                      <span className="shrink-0 py-0.5 print:py-0">[{s.n}]</span>
+                      <a href={s.url} target="_blank" rel="noreferrer" className="text-link min-w-0 py-0.5 print:py-0">
                         {s.title}
                       </a>
                     </li>
