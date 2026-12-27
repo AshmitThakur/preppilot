@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "eval": "tsx --env-file=.env.local eval/run.ts",
+    "eval:report": "tsx eval/report.ts",
+    "eval:judge": "tsx --env-file=.env.local eval/judge.ts"
   },
   "dependencies": {
     "@google/genai": "^3.12.0",
@@ -28,6 +31,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.16",
     "typescript": "^5",
     "vitest": "^4.1.12"
   }

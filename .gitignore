@@ -40,3 +40,7 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# evaluation: saved searches and briefs
+/eval/cache/
+/eval/results/
