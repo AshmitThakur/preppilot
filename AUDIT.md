@@ -25,7 +25,7 @@ database and a fake AI, so nothing here has been confirmed against the live Supa
 | 9 | **Internal AI errors are sent to the browser.** The page never uses them, but anyone can read them. | Read the API response after a failed run. | Fixed |
 | 10 | **No protective headers.** Another site could show PrepPilot in a hidden frame and trick people into clicking. | Checked the response headers. | Fixed |
 | 11 | **People aren't told where their resume goes.** Its text is sent to Google or Groq, and Google says it uses free-tier data to improve its products. | Google's model page; nothing on the form says so. | Fixed |
-| 12 | **Resume reading is too strict and too loose.** A real PDF is refused if the device labels it wrongly, and there is no page limit. | Read `resume.ts`. | Open |
+| 12 | **Resume reading is too strict and too loose.** A real PDF is refused if the device labels it wrongly, and there is no page limit. | Read `resume.ts`. | Fixed |
 | 13 | **"Upload a resume" is shown to people who did.** This happens when the AI leaves out the match or the template is used. | Read `DossierView.tsx`. | Open |
 | 14 | **Technical form errors.** "Too big: expected string to have <=20000 characters". A badly formed request gives a blank 500. | Sent both to the API. | Open |
 

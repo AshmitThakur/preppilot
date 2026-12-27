@@ -46,6 +46,16 @@ describe("readResume", () => {
     expect(await readResume(file("hello", "text/plain"))).toEqual({ text: null, problem: "Resume must be a PDF." });
   });
 
+  it("goes by what is in the file, not its label", async () => {
+    expect((await readResume(file(pdf(RESUME), ""))).text).toBe(RESUME);
+    expect((await readResume(file("hello", "application/pdf"))).problem).toBe("Resume must be a PDF.");
+  });
+
+  it("refuses a PDF with more than 20 pages", async () => {
+    expect((await readResume(file(pdf(RESUME, 20)))).problem).toBeNull();
+    expect((await readResume(file(pdf(RESUME, 21)))).problem).toBe("Resume must be 20 pages or fewer.");
+  });
+
   it("refuses a file over 4 MB", async () => {
     const big = file("x".repeat(4 * 1024 * 1024 + 1));
     expect((await readResume(big)).problem).toBe("Resume PDF must be under 4 MB.");
