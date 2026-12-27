@@ -1,16 +1,18 @@
 @import "tailwindcss";
 
-/* PrepPilot look: plain and easy to read. Neutral grey page, white sheet, one font, one green accent. */
+/*
+ * PrepPilot look: a crib sheet someone has gone over with a highlighter. Black on white, heavy headlines.
+ * Yellow is the only accent. It always sits behind black text, never as text or a thin line, and it is
+ * kept for three things: the main button, the match score and the gap to prepare for.
+ */
 :root {
-  --paper: #f5f6f5;
+  --paper: #f3f4f2;
   --sheet: #ffffff;
-  --ink: #1b1e1c;
-  --muted: #5c635e;
-  --rule: #d8dcd9;
-  --accent: #1f5c45;
-  --accent-soft: #e6efe9;
-  --warn: #8a5a00;
-  --warn-soft: #fbf3e1;
+  --ink: #141513;
+  --muted: #555b56;
+  --rule: #d3d6d1;
+  --field: #858b86; /* edges of boxes you type in: dark enough to see */
+  --mark: #ffe14a;
 }
 
 @theme inline {
@@ -19,10 +21,8 @@
   --color-ink: var(--ink);
   --color-muted: var(--muted);
   --color-rule: var(--rule);
-  --color-accent: var(--accent);
-  --color-accent-soft: var(--accent-soft);
-  --color-warn: var(--warn);
-  --color-warn-soft: var(--warn-soft);
+  --color-field: var(--field);
+  --color-mark: var(--mark);
   --font-sans: var(--font-sans);
 }
 
@@ -30,6 +30,81 @@ body {
   background: var(--paper);
   color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Whatever the keyboard has reached gets a thick outline. */
+:focus-visible {
+  outline: 3px solid var(--ink);
+  outline-offset: 2px;
+}
+
+@utility headline {
+  font-family: var(--font-headline), system-ui, sans-serif;
+  font-weight: 800;
+  font-stretch: 110%;
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+/* The one yellow button on a page. The black edge keeps its shape clear on white. */
+@utility btn-main {
+  display: inline-block;
+  border: 2px solid var(--ink);
+  border-radius: 0.375rem;
+  background: var(--mark);
+  padding: 0.7rem 1.4rem;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  &:hover {
+    background: var(--ink);
+    color: var(--sheet);
+  }
+  &:disabled {
+    background: var(--rule);
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+@utility btn-plain {
+  display: inline-block;
+  border: 1px solid var(--field);
+  border-radius: 0.375rem;
+  background: var(--sheet);
+  padding: 0.4rem 0.8rem;
+  font-weight: 600;
+  cursor: pointer;
+  &:hover {
+    border-color: var(--ink);
+  }
+  &:disabled {
+    color: var(--muted);
+    cursor: default;
+  }
+}
+
+@utility text-link {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  &:hover {
+    text-decoration-thickness: 2px;
+  }
+}
+
+/* Errors and warnings: bold black with a dark bar, so they need no colour of their own. */
+@utility problem {
+  border-left: 4px solid var(--ink);
+  padding-left: 0.75rem;
+  font-weight: 600;
+}
+
+@utility field {
+  width: 100%;
+  border: 1px solid var(--field);
+  border-radius: 0.375rem;
+  background: var(--sheet);
+  padding: 0.625rem 0.75rem;
 }
 
 /* "Download PDF" uses the browser's print-to-PDF: hide everything except the brief. */

@@ -26,12 +26,12 @@ async function HistoryList() {
     <>
       <Header email={user.email} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
-        <h1 className="text-3xl font-semibold tracking-tight">Your briefs</h1>
+        <h1 className="headline text-4xl">Your briefs</h1>
         {error ? (
-          <p className="mt-6 text-sm text-warn">We couldn&apos;t load your briefs. Try again in a minute.</p>
+          <p className="problem mt-6">We couldn&apos;t load your briefs. Try again in a minute.</p>
         ) : !dossiers?.length ? (
           <p className="mt-6 text-muted">
-            No briefs yet. <Link href="/" className="text-accent">Make your first one.</Link>
+            No briefs yet. <Link href="/" className="text-link">Make your first one.</Link>
           </p>
         ) : (
           <ul className="mt-6 divide-y divide-rule rounded-lg border border-rule bg-sheet">

@@ -9,7 +9,7 @@ import { createClient } from "@/lib/supabase/client";
 function LinkError() {
   if (useSearchParams().get("error") !== "link") return null;
   return (
-    <p className="text-sm text-warn">
+    <p className="problem">
       That sign-in link didn&apos;t work. It may have expired, or been opened in a different browser. Ask for a new
       one below.
     </p>
@@ -48,7 +48,7 @@ export default function LoginPage() {
   return (
     <main className="flex flex-1 items-center justify-center px-5 py-16">
       <div className="w-full max-w-md">
-        <h1 className="text-4xl font-semibold tracking-tight">PrepPilot</h1>
+        <h1 className="headline text-4xl">PrepPilot</h1>
         <p className="mt-3 text-muted">
           Paste a job description. Get a one-page brief on the company, the role, and what they&apos;ll ask you.
         </p>
@@ -75,20 +75,20 @@ export default function LoginPage() {
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               placeholder="you@example.com"
-              className="w-full rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
+              className="field"
             />
             <button
               disabled={status === "sending"}
-              className="w-full rounded-md bg-accent px-4 py-2.5 font-medium text-white disabled:opacity-60"
+              className="btn-main w-full"
             >
               {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
             </button>
-            {status === "error" ? <p role="alert" className="text-sm text-warn">{message}</p> : null}
+            {status === "error" ? <p role="alert" className="problem">{message}</p> : null}
           </form>
         )}
 
         <p className="mt-8">
-          <Link href="/sample" className="inline-block py-2 text-accent underline underline-offset-4">See a sample brief</Link>
+          <Link href="/sample" className="text-link inline-block py-2">See a sample brief</Link>
         </p>
       </div>
     </main>

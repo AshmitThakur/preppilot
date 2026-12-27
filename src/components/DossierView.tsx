@@ -23,7 +23,7 @@ export function DossierView({ result }: { result: DossierResult }) {
     <article className="print-sheet wrap-anywhere mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-semibold tracking-tight">{company}</h1>
+          <h1 className="headline text-4xl print:text-2xl">{company}</h1>
           <p className="mt-1 text-sm text-muted">
             Interview brief, {formatDate(date, "long")}
             {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
@@ -33,7 +33,7 @@ export function DossierView({ result }: { result: DossierResult }) {
       </header>
 
       {notes.length ? (
-        <div className="no-print mt-5 rounded-md bg-warn-soft px-4 py-3 text-sm text-warn">
+        <div className="no-print mt-5 problem">
           {notes.map((note) => (
             <p key={note}>{note}</p>
           ))}
@@ -62,7 +62,7 @@ export function DossierView({ result }: { result: DossierResult }) {
                   <li key={i}>
                     {item.headline}{" "}
                     {src ? (
-                      <a href={src.url} target="_blank" rel="noreferrer" className="text-accent">
+                      <a href={src.url} target="_blank" rel="noreferrer" className="text-link">
                         [{src.n}]
                       </a>
                     ) : null}
@@ -95,7 +95,7 @@ export function DossierView({ result }: { result: DossierResult }) {
           {dossier.match ? (
             <>
               <p>
-                <span className="text-2xl font-semibold text-accent">{dossier.match.score}</span>
+                <span className="text-2xl font-bold">{dossier.match.score}</span>
                 <span className="text-muted"> / 10</span>
               </p>
               <div className="grid gap-4 sm:grid-cols-2 print:grid-cols-2">

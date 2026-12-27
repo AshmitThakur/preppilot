@@ -31,7 +31,7 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
 
   return (
     <details className="no-print">
-      <summary className="w-fit cursor-pointer py-1.5 pr-3 text-sm text-accent">Practice</summary>
+      <summary className="w-fit cursor-pointer py-1.5 pr-3 text-sm font-semibold">Practice</summary>
       <form onSubmit={submit} className="mb-4 mt-2 space-y-2">
         <textarea
           aria-label={`Your answer to: ${question}`}
@@ -42,18 +42,18 @@ export function PracticeQuestion({ dossierId, index, question }: { dossierId: st
           value={answer}
           onChange={(e) => setAnswer(e.target.value)}
           placeholder="Write it the way you would say it"
-          className="w-full resize-y rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
+          className="field resize-y"
         />
         <div className="flex items-center justify-between gap-4">
           <button
             disabled={loading}
-            className="rounded-md border border-accent px-3 py-1.5 text-sm font-medium text-accent disabled:opacity-60"
+            className="btn-plain text-sm"
           >
             {loading ? "Checking..." : "Check my answer"}
           </button>
           <span className="text-sm text-muted">Answers aren&apos;t saved.</span>
         </div>
-        {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
+        {error ? <p role="alert" className="problem">{error}</p> : null}
       </form>
 
       {feedback ? (

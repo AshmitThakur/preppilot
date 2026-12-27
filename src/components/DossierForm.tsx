@@ -70,7 +70,7 @@ export function DossierForm() {
   return (
     <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
       <form onSubmit={submit} className="no-print space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <h1 className="text-3xl font-semibold tracking-tight">New brief</h1>
+        <h1 className="headline text-4xl">New brief</h1>
 
         <div>
           <label htmlFor="company" className="block text-sm font-medium">Company</label>
@@ -80,7 +80,7 @@ export function DossierForm() {
             value={company}
             onChange={(e) => setCompany(e.target.value)}
             placeholder="e.g. Zomato"
-            className="mt-1 w-full rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
+            className="field mt-1"
           />
         </div>
 
@@ -93,7 +93,7 @@ export function DossierForm() {
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
             placeholder="Paste the full job description here"
-            className="mt-1 w-full resize-y rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
+            className="field mt-1 resize-y"
           />
         </div>
 
@@ -116,12 +116,12 @@ export function DossierForm() {
 
         <button
           disabled={loading}
-          className="w-full rounded-md bg-accent px-4 py-2.5 font-medium text-white disabled:opacity-60"
+          className="btn-main w-full"
         >
           {loading ? "Working..." : "Make my brief"}
         </button>
 
-        {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
+        {error ? <p role="alert" className="problem">{error}</p> : null}
       </form>
 
       <div ref={output} className="scroll-mt-4 lg:scroll-mt-24">

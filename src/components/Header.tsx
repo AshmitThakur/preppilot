@@ -4,15 +4,15 @@ export function Header({ email }: { email?: string | null }) {
   return (
     <header className="no-print border-b border-rule bg-paper">
       <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-2">
-        <Link href="/" className="text-xl font-semibold tracking-tight">
+        <Link href="/" className="headline text-xl">
           PrepPilot
         </Link>
         {email ? (
           <nav className="flex items-center gap-5 text-sm">
-            <Link href="/" className="py-2 hover:text-accent">New brief</Link>
-            <Link href="/history" className="py-2 hover:text-accent">History</Link>
+            <Link href="/" className="py-2 underline-offset-4 hover:underline">New brief</Link>
+            <Link href="/history" className="py-2 underline-offset-4 hover:underline">History</Link>
             <form action="/auth/signout" method="post">
-              <button className="py-2 text-muted hover:text-ink" title={email}>Sign out</button>
+              <button className="py-2 cursor-pointer text-muted underline-offset-4 hover:text-ink hover:underline" title={email}>Sign out</button>
             </form>
           </nav>
         ) : null}
