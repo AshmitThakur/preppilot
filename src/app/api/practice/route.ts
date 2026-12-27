@@ -17,7 +17,9 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Please sign in again." }, { status: 401 });
 
-  const input = PracticeRequestSchema.safeParse(await request.json().catch(() => null));
+  const body = await request.json().catch(() => null);
+  if (!body) return Response.json({ error: "Couldn't read your answer. Reload the page and try again." }, { status: 400 });
+  const input = PracticeRequestSchema.safeParse(body);
   if (!input.success) {
     return Response.json({ error: input.error.issues[0]?.message ?? "Check your answer." }, { status: 400 });
   }

@@ -51,12 +51,16 @@ export function toJsonSchema(schema: z.ZodType): Record<string, unknown> {
 
 /** What the browser sends to /api/dossier. */
 export const DossierRequestSchema = z.object({
-  company: z.string().trim().min(2, "Enter the company name.").max(120),
+  company: z
+    .string("Enter the company name.")
+    .trim()
+    .min(2, "Enter the company name.")
+    .max(120, "Keep the company name under 120 characters."),
   jobDescription: z
-    .string()
+    .string("Paste the job description.")
     .trim()
     .min(80, "Paste at least a few lines of the job description.")
-    .max(20000),
+    .max(20000, "That job description is too long. Keep it under 20,000 characters."),
 });
 
 /** What the browser sends to /api/practice. The question itself is read from the saved brief. */

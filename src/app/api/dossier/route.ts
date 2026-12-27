@@ -19,7 +19,8 @@ export async function POST(request: Request) {
   } = await supabase.auth.getUser();
   if (!user) return Response.json({ error: "Please sign in again." }, { status: 401 });
 
-  const form = await request.formData();
+  const form = await request.formData().catch(() => null);
+  if (!form) return Response.json({ error: "Couldn't read the form. Reload the page and try again." }, { status: 400 });
   const input = DossierRequestSchema.safeParse({
     company: form.get("company"),
     jobDescription: form.get("jobDescription"),

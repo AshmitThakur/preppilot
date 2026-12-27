@@ -51,6 +51,15 @@ describe("what the browser sends", () => {
     expect(result.error?.issues[0].message).toBe("Paste at least a few lines of the job description.");
   });
 
+  it("explains missing and overlong fields in plain words", () => {
+    const messages = (value: unknown) => DossierRequestSchema.safeParse(value).error?.issues.map((i) => i.message);
+    expect(messages({ company: null, jobDescription: null })).toEqual(["Enter the company name.", "Paste the job description."]);
+    expect(messages({ company: "x".repeat(121), jobDescription: "x".repeat(20_001) })).toEqual([
+      "Keep the company name under 120 characters.",
+      "That job description is too long. Keep it under 20,000 characters.",
+    ]);
+  });
+
   it("checks a practice answer", () => {
     const request = { dossierId: "7f9c24e8-3b12-4fef-91e0-56a2d5a5a0a1", questionIndex: 0, answer: "I would check the logs first." };
     expect(PracticeRequestSchema.safeParse(request).success).toBe(true);
