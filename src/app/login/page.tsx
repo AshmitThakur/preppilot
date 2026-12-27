@@ -1,7 +1,19 @@
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+
+/** /auth/callback sends people here with ?error=link when their sign-in link didn't work. */
+function LinkError() {
+  if (useSearchParams().get("error") !== "link") return null;
+  return (
+    <p className="text-sm text-warn">
+      That sign-in link didn&apos;t work. It may have expired, or been opened in a different browser. Ask for a new
+      one below.
+    </p>
+  );
+}
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -36,11 +48,16 @@ export default function LoginPage() {
           <div className="mt-8 rounded-lg border border-rule bg-sheet p-5">
             <p className="font-medium">Check your inbox.</p>
             <p className="mt-1 text-sm text-muted">
-              We sent a sign-in link to {email}. Open it on this device.
+              We sent a sign-in link to {email}. Open it in this same browser.
             </p>
           </div>
         ) : (
           <form onSubmit={sendLink} className="mt-8 space-y-3">
+            {status === "idle" ? (
+              <Suspense fallback={null}>
+                <LinkError />
+              </Suspense>
+            ) : null}
             <label htmlFor="email" className="block text-sm font-medium">Email</label>
             <input
               id="email"
