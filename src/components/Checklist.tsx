@@ -23,9 +23,9 @@ export function Checklist({ briefId, questions }: { briefId: string | null; ques
 
       <ol className="mt-4 divide-y divide-rule overflow-hidden rounded-lg border border-rule bg-sheet print:mt-1 print:list-decimal print:divide-y-0 print:space-y-0.5 print:rounded-none print:border-0 print:pl-5 print:text-[9.5pt] print:leading-[1.3]">
         {questions.map((question, i) => (
-          <li key={i} id={`q${i + 1}`} className="scroll-mt-6 sm:flex print:list-item">
+          <li key={i} id={`q${i + 1}`} className="relative scroll-mt-6 sm:flex print:list-item">
             <details className="group no-print min-w-0 flex-1">
-              <summary className="flex cursor-pointer list-none items-baseline gap-3 px-4 pt-4 pb-3 -outline-offset-4 sm:gap-4 sm:px-5 sm:py-5 [&::-webkit-details-marker]:hidden">
+              <summary className="flex cursor-pointer list-none items-baseline gap-2 py-4 pr-16 pl-4 -outline-offset-4 sm:gap-4 sm:px-5 sm:py-5 [&::-webkit-details-marker]:hidden">
                 <span className="w-7 shrink-0 font-mono text-muted">{String(i + 1).padStart(2, "0")}</span>
                 <span className="flex-1 text-lg font-semibold leading-snug">{question}</span>
                 <span aria-hidden className="shrink-0 font-mono text-xl leading-none text-muted group-open:hidden">+</span>
@@ -36,7 +36,8 @@ export function Checklist({ briefId, questions }: { briefId: string | null; ques
               </div>
             </details>
 
-            <label className="no-print flex cursor-pointer items-center gap-2.5 px-4 pt-1 pb-4 pl-14 sm:shrink-0 sm:items-start sm:border-l sm:border-rule sm:py-5 sm:pr-5 sm:pl-5">
+            {/* On a phone the tick sits in the top right corner, with room around it so a thumb can't miss. */}
+            <label className="no-print absolute top-0 right-0 flex cursor-pointer gap-2.5 px-4 py-3.5 sm:static sm:shrink-0 sm:border-l sm:border-rule sm:p-5">
               <input
                 type="checkbox"
                 aria-label={`Ready: ${question}`}
@@ -47,7 +48,7 @@ export function Checklist({ briefId, questions }: { briefId: string | null; ques
                 }}
                 className={`tick ${justTicked === i ? "tick-now" : ""}`}
               />
-              <span className="font-mono text-sm sm:mt-1">Ready</span>
+              <span className="hidden font-mono text-sm sm:mt-1 sm:inline">Ready</span>
             </label>
 
             {/* The PDF only needs the words. */}

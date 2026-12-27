@@ -55,7 +55,7 @@ export function PracticeQuestion({ dossierId, index, question }: Props) {
         <div className="flex items-center justify-between gap-4">
           <button
             disabled={loading}
-            className="btn-plain text-sm"
+            className="btn-plain shrink-0 text-sm"
           >
             {loading ? "Checking..." : "Check my answer"}
           </button>
