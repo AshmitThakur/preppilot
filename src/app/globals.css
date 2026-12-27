@@ -165,6 +165,64 @@ mark {
   }
 }
 
+/*
+ * The departure board. A tile is a stack of full-size letters, each cut to its top or bottom half.
+ * To flip: the old top half falls (tile-fall), then the new bottom half lands on the old one (tile-land).
+ * With animation turned off, tile-fall stays out of sight and tile-land covers the old letter.
+ */
+.board {
+  container-type: inline-size;
+}
+.board-tiles {
+  display: grid;
+  grid-template-columns: repeat(var(--columns), 1fr);
+  gap: 0.15em 0.1em;
+  font-family: var(--font-mono), monospace;
+  font-size: calc(100cqi / var(--columns) * 1.2);
+  line-height: 1.4;
+}
+.tile {
+  position: relative;
+  height: 1.4em;
+  text-align: center;
+  white-space: pre;
+}
+.tile > span:not(.contents),
+.tile-old,
+.tile-fall,
+.tile-land {
+  position: absolute;
+  inset: 0;
+  border-radius: 0.1em;
+  background: linear-gradient(var(--paper), var(--paper)) center / 100% 1px no-repeat var(--sheet);
+}
+.tile-old {
+  clip-path: inset(50% 0 0 0);
+}
+.tile-land {
+  clip-path: inset(47% 0 0 0); /* a touch taller, so none of the old letter peeks out above it */
+}
+.tile-fall {
+  clip-path: inset(0 0 50% 0);
+  visibility: hidden;
+  transform: rotateX(90deg);
+  animation: tile-fall 0.14s ease-in var(--delay) backwards;
+}
+.tile-land {
+  animation: tile-land 0.14s ease-out calc(var(--delay) + 0.14s) backwards;
+}
+@keyframes tile-fall {
+  from {
+    visibility: visible;
+    transform: rotateX(0);
+  }
+}
+@keyframes tile-land {
+  from {
+    transform: rotateX(-90deg);
+  }
+}
+
 /* The one yellow button on a page. The black edge keeps its shape clear on white. */
 @utility btn-main {
   display: inline-block;

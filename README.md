@@ -42,6 +42,8 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
 | Practice | `src/app/api/practice/route.ts` | Reads the question from the saved brief and gives feedback through the same fallback chain |
+| Checklist | `src/lib/ready.ts` | Remembers which questions are ticked "Ready", in this browser only |
+| Waiting screen | `src/lib/facts.ts`, `src/lib/board.ts` | 40 facts with their sources and years, shuffled and laid out as a departure board |
 
 ## Design decisions
 
