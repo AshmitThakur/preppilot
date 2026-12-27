@@ -58,7 +58,7 @@ export function DossierView({ result }: { result: DossierResult }) {
       <SectionMenu hasSources={sources.length > 0} />
 
       <article className="print-sheet wrap-anywhere min-w-0">
-        <BoardingPass result={result} date={date} />
+        <BoardingPass result={result} />
         <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3">
           <PrintButton />
           {run ? (
