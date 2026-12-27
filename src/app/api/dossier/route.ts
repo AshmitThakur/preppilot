@@ -50,6 +50,7 @@ export async function POST(request: Request) {
   const { dossier, run } = await generateDossier({ company, jobDescription, resumeText, sources });
   if (run.errors.length) console.warn("model problems:", run.errors);
   if (run.model === "template") notes.push("Every AI model failed, so this is a basic version of the brief.");
+  else if (resumeText && !dossier.match) notes.push("The AI didn't compare your resume this time. Make the brief again to retry.");
 
   // Save the dossier and its run log. Row-level security ties both rows to this user.
   let id: string | null = null;

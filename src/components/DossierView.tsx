@@ -117,7 +117,7 @@ export function DossierView({ result }: { result: DossierResult }) {
               </div>
             </>
           ) : (
-            <p className="text-muted">Upload a resume to see how well it matches this role.</p>
+            <p className="text-muted">No resume match in this brief. To get one, add your resume when you make a brief.</p>
           )}
         </Section>
 
