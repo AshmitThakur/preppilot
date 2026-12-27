@@ -23,7 +23,7 @@ async function HistoryList() {
     <>
       <Header email={user.email} />
       <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-8">
-        <h1 className="font-serif text-3xl font-semibold tracking-tight">Your briefs</h1>
+        <h1 className="text-3xl font-semibold tracking-tight">Your briefs</h1>
         {error ? (
           <p className="mt-6 text-sm text-warn">Couldn&apos;t load your history. Is the database set up?</p>
         ) : !dossiers?.length ? (

@@ -1,14 +1,13 @@
 import type { DossierResult } from "@/lib/types";
 import { PrintButton } from "./PrintButton";
 
-function Section({ n, title, children }: { n: number; title: string; children: React.ReactNode }) {
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="border-t border-rule pt-5 break-inside-avoid">
-      <h2 className="font-serif text-lg font-semibold">
-        <span className="mr-2 text-accent">{n}.</span>
-        {title}
-      </h2>
-      <div className="mt-2 space-y-2 text-[15px] leading-relaxed">{children}</div>
+    <section className="border-t border-rule pt-5 break-inside-avoid print:pt-2">
+      <h2 className="text-lg font-semibold print:text-[11pt]">{title}</h2>
+      <div className="mt-2 space-y-2 leading-relaxed print:mt-1 print:space-y-1 print:text-[9.5pt] print:leading-snug">
+        {children}
+      </div>
     </section>
   );
 }
@@ -19,13 +18,12 @@ export function DossierView({ result }: { result: DossierResult }) {
   const date = createdAt ? new Date(createdAt) : new Date();
 
   return (
-    <article className="print-sheet mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-8 shadow-sm">
+    <article className="print-sheet mx-auto w-full max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
       <header className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-xs uppercase tracking-[0.18em] text-muted">Interview brief</p>
-          <h1 className="mt-1 font-serif text-3xl font-semibold tracking-tight">{company}</h1>
+          <h1 className="text-3xl font-semibold tracking-tight">{company}</h1>
           <p className="mt-1 text-sm text-muted">
-            {date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
+            Interview brief, {date.toLocaleDateString("en-IN", { day: "numeric", month: "long", year: "numeric" })}
             {run ? ` · ${run.model}, ${(run.latencyMs / 1000).toFixed(1)} s` : null}
           </p>
         </div>
@@ -40,8 +38,8 @@ export function DossierView({ result }: { result: DossierResult }) {
         </div>
       ) : null}
 
-      <div className="mt-6 space-y-6">
-        <Section n={1} title="Company in brief">
+      <div className="mt-6 space-y-6 print:mt-3 print:space-y-3">
+        <Section title="Company in brief">
           <p>{dossier.company.summary}</p>
           <p>
             <span className="font-medium">Customers: </span>
@@ -53,7 +51,7 @@ export function DossierView({ result }: { result: DossierResult }) {
           </p>
         </Section>
 
-        <Section n={2} title="Recent news">
+        <Section title="Recent news">
           {dossier.news.length ? (
             <ul className="list-disc space-y-1 pl-5">
               {dossier.news.map((item) => {
@@ -75,11 +73,11 @@ export function DossierView({ result }: { result: DossierResult }) {
           )}
         </Section>
 
-        <Section n={3} title="The role">
+        <Section title="The role">
           <p>{dossier.role}</p>
         </Section>
 
-        <Section n={4} title="Likely questions">
+        <Section title="Likely questions">
           <ol className="list-decimal space-y-1 pl-5">
             {dossier.questions.map((q) => (
               <li key={q}>{q}</li>
@@ -87,14 +85,14 @@ export function DossierView({ result }: { result: DossierResult }) {
           </ol>
         </Section>
 
-        <Section n={5} title="Resume match">
+        <Section title="Resume match">
           {dossier.match ? (
             <>
               <p>
-                <span className="font-serif text-2xl font-semibold text-accent">{dossier.match.score}</span>
+                <span className="text-2xl font-semibold text-accent">{dossier.match.score}</span>
                 <span className="text-muted"> / 10</span>
               </p>
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid gap-4 sm:grid-cols-2 print:grid-cols-2">
                 <div>
                   <p className="font-medium">Strengths</p>
                   <ul className="mt-1 list-disc space-y-1 pl-5">
@@ -118,7 +116,7 @@ export function DossierView({ result }: { result: DossierResult }) {
           )}
         </Section>
 
-        <Section n={6} title="Questions to ask them">
+        <Section title="Questions to ask them">
           <ul className="list-disc space-y-1 pl-5">
             {dossier.askThem.map((q) => (
               <li key={q}>{q}</li>
@@ -127,7 +125,7 @@ export function DossierView({ result }: { result: DossierResult }) {
         </Section>
 
         {sources.length ? (
-          <footer className="border-t border-rule pt-4 text-xs text-muted">
+          <footer className="border-t border-rule pt-4 text-sm text-muted print:pt-2 print:text-[8pt]">
             <p className="font-medium text-ink">Sources</p>
             <ol className="mt-1 space-y-0.5">
               {sources.map((s) => (

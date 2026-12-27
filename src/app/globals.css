@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* PrepPilot look: a printed briefing document. Off-white paper, near-black ink, one deep green accent. */
+/* PrepPilot look: plain and easy to read. Neutral grey page, white sheet, one font, one green accent. */
 :root {
-  --paper: #faf8f3;
+  --paper: #f5f6f5;
   --sheet: #ffffff;
-  --ink: #1c1b19;
-  --muted: #6b675f;
-  --rule: #e4e0d6;
+  --ink: #1b1e1c;
+  --muted: #5c635e;
+  --rule: #d8dcd9;
   --accent: #1f5c45;
   --accent-soft: #e6efe9;
   --warn: #8a5a00;
@@ -23,7 +23,6 @@
   --color-accent-soft: var(--accent-soft);
   --color-warn: var(--warn);
   --color-warn-soft: var(--warn-soft);
-  --font-serif: var(--font-serif);
   --font-sans: var(--font-sans);
 }
 

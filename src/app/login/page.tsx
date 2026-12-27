@@ -39,7 +39,7 @@ export default function LoginPage() {
   return (
     <main className="flex flex-1 items-center justify-center px-5 py-16">
       <div className="w-full max-w-md">
-        <h1 className="font-serif text-4xl font-semibold tracking-tight">PrepPilot</h1>
+        <h1 className="text-4xl font-semibold tracking-tight">PrepPilot</h1>
         <p className="mt-3 text-muted">
           Paste a job description. Get a one-page brief on the company, the role, and what they&apos;ll ask you.
         </p>

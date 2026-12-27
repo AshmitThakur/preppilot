@@ -60,5 +60,5 @@ Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS
 
 ## What I'd do next
 
-- Stream progress from the server instead of a timed progress list
+- Show real progress from the server instead of a seconds counter
 - A voice mock interviewer that uses the brief as context

@@ -1,26 +1,40 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { DossierResult } from "@/lib/types";
 import { DossierView } from "./DossierView";
 
-const STEPS = ["Researching the company", "Writing your brief", "Checking every section"];
+const SECTIONS = [
+  "What the company does and who pays for it",
+  "Recent news, with links",
+  "The job in plain words",
+  "Questions they're likely to ask",
+  "How your resume matches, if you add one",
+  "Questions you can ask them",
+];
 
 export function DossierForm() {
   const [company, setCompany] = useState("");
   const [jobDescription, setJobDescription] = useState("");
   const [resume, setResume] = useState<File | null>(null);
   const [loading, setLoading] = useState(false);
-  const [step, setStep] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   const [error, setError] = useState("");
   const [result, setResult] = useState<DossierResult | null>(null);
 
-  // The server doesn't stream progress yet, so move through the steps on a timer while waiting.
+  const output = useRef<HTMLDivElement>(null);
+
+  // The server doesn't report progress, so just count the seconds while waiting.
   useEffect(() => {
     if (!loading) return;
-    const timers = [setTimeout(() => setStep(1), 6000), setTimeout(() => setStep(2), 20000)];
-    return () => timers.forEach(clearTimeout);
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
   }, [loading]);
+
+  // On a phone the brief sits below the form, so bring it into view.
+  useEffect(() => {
+    if (loading || result) output.current?.scrollIntoView();
+  }, [loading, result]);
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -29,7 +43,7 @@ export function DossierForm() {
       setError("Paste at least a few lines of the job description.");
       return;
     }
-    setStep(0);
+    setSeconds(0);
     setLoading(true);
     setResult(null);
 
@@ -53,12 +67,7 @@ export function DossierForm() {
   return (
     <div className="grid gap-8 lg:grid-cols-[380px_1fr]">
       <form onSubmit={submit} className="no-print space-y-4 lg:sticky lg:top-6 lg:self-start">
-        <div>
-          <h1 className="font-serif text-3xl font-semibold tracking-tight">New brief</h1>
-          <p className="mt-2 text-sm text-muted">
-            Paste a job description. Get a one-page brief on the company, the role, and what they&apos;ll ask you.
-          </p>
-        </div>
+        <h1 className="text-3xl font-semibold tracking-tight">New brief</h1>
 
         <div>
           <label htmlFor="company" className="block text-sm font-medium">Company</label>
@@ -81,7 +90,7 @@ export function DossierForm() {
             value={jobDescription}
             onChange={(e) => setJobDescription(e.target.value)}
             placeholder="Paste the full job description here"
-            className="mt-1 w-full resize-y rounded-md border border-rule bg-sheet px-3 py-2.5 text-sm outline-none focus:border-accent"
+            className="mt-1 w-full resize-y rounded-md border border-rule bg-sheet px-3 py-2.5 outline-none focus:border-accent"
           />
         </div>
 
@@ -105,28 +114,28 @@ export function DossierForm() {
           {loading ? "Working..." : "Make my brief"}
         </button>
 
-        {error ? <p className="text-sm text-warn">{error}</p> : null}
+        {error ? <p role="alert" className="text-sm text-warn">{error}</p> : null}
       </form>
 
-      <div>
+      <div ref={output} className="scroll-mt-4 lg:scroll-mt-24">
         {loading ? (
-          <div className="mx-auto max-w-3xl rounded-lg border border-rule bg-sheet p-8">
-            <ol className="space-y-3">
-              {STEPS.map((label, i) => (
-                <li key={label} className={i <= step ? "text-ink" : "text-muted/50"}>
-                  <span className="mr-2 font-serif text-accent">{i < step ? "✓" : `${i + 1}.`}</span>
-                  {label}
-                  {i === step ? "..." : null}
-                </li>
-              ))}
-            </ol>
-            <p className="mt-5 text-sm text-muted">This usually takes under a minute.</p>
+          <div role="status" className="mx-auto max-w-3xl rounded-lg border border-rule bg-sheet p-5 sm:p-8">
+            <p className="text-lg font-semibold">Making your brief</p>
+            <p className="mt-1 text-muted">
+              Looking up {company}, then writing and checking each section. This usually takes under a minute.
+            </p>
+            <p aria-hidden className="mt-4 text-sm tabular-nums text-muted">Time so far: {seconds}s</p>
           </div>
         ) : result ? (
           <DossierView result={result} />
         ) : (
-          <div className="mx-auto flex min-h-80 max-w-3xl items-center justify-center rounded-lg border border-dashed border-rule p-8 text-center text-muted">
-            Your brief will appear here.
+          <div className="mx-auto max-w-3xl rounded-lg border border-rule p-5 sm:p-8">
+            <h2 className="text-lg font-semibold">What you&apos;ll get</h2>
+            <ul className="mt-3 list-disc space-y-1.5 pl-5 text-muted">
+              {SECTIONS.map((section) => (
+                <li key={section}>{section}</li>
+              ))}
+            </ul>
           </div>
         )}
       </div>
