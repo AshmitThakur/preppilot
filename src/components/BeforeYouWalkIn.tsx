@@ -13,14 +13,14 @@ export function BeforeYouWalkIn({ dossier, base = "" }: { dossier: Dossier; base
     <section
       id="before"
       aria-labelledby="before-title"
-      className="no-print wrap-anywhere scroll-mt-6 rounded-lg border-2 border-ink bg-sheet p-5 sm:p-8"
+      className="no-print wrap-anywhere scroll-mt-6 rounded-lg border-2 border-sign bg-sheet p-5 sm:p-8"
     >
       <h2 id="before-title" className="headline text-2xl sm:text-3xl">Before you walk in</h2>
 
       {match ? (
         <div className="mt-5 flex flex-col gap-5 sm:flex-row sm:items-center sm:gap-8">
-          <p className="w-fit shrink-0 bg-mark px-4 py-3">
-            <span className="headline text-5xl">{match.score}</span>
+          <p className="w-fit shrink-0 bg-mark px-4 py-3 text-on-mark">
+            <span className="headline text-5xl text-on-mark">{match.score}</span>
             <span className="text-xl font-bold">/10</span>
             <span className="block text-sm font-semibold">resume match</span>
           </p>
