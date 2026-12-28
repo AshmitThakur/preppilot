@@ -22,9 +22,33 @@ export function rowsNeeded(columns: number): number {
 
 /** Every letter on the board, row by row, with spaces filling the gaps. No fact gives an empty board. */
 export function toLetters(fact: Fact | undefined, columns: number, rows: number): string[] {
-  const lines = fact ? [fact.kind.toUpperCase(), ...toLines(fact.text, columns)] : [];
-  return Array.from({ length: rows }, (_, row) => (lines[row] ?? "").padEnd(columns)).flatMap((line) => [...line]);
+  return fill(fact ? [fact.kind.toUpperCase(), ...toLines(fact.text, columns)] : [], columns, rows);
 }
+
+const graphemes = new Intl.Segmenter("en", { granularity: "grapheme" }); // keeps Hindi letters and their signs together
+
+/** One letter for each tile. What doesn't fit is left off. */
+function fill(lines: string[], columns: number, rows: number): string[] {
+  return Array.from({ length: rows }, (_, row) => {
+    const letters = [...graphemes.segment(lines[row] ?? "")].map((g) => g.segment);
+    return Array.from({ length: columns }, (_, i) => letters[i] ?? " ");
+  }).flat();
+}
+
+/**
+ * What somebody told us, for the boarding pass. A long name gets more and smaller tiles, so it still fits.
+ * `rows` is how many lines there is room for.
+ */
+export function wordsToLetters(words: string, columns: number, rows: number): { letters: string[]; columns: number } {
+  const lines = words.split("\n").map((line) => line.trim()).filter(Boolean);
+  const wide = rows === 1 ? Math.max(columns, Math.min(words.trim().length, WIDE_COLUMNS)) : columns;
+  const wrapped = lines.flatMap((line) => toLines(line, wide));
+  return { letters: fill(wrapped, wide, rows === 1 ? Math.max(1, wrapped.length) : rows), columns: wide };
+}
+
+/** Random letters for a board that is still looking. No vowels, so they can never spell a name or a word. */
+const CONSONANTS = "BCDFGHJKLMNPQRSTVWXZ";
+export const randomLetter = () => CONSONANTS[Math.floor(Math.random() * CONSONANTS.length)];
 
 /** A copy in random order. Each step swaps one item with a random one before it, so every order is equally likely. */
 export function shuffle<T>(items: T[]): T[] {

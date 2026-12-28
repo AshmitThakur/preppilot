@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { PHONE_COLUMNS, rowsNeeded, shuffle, toLetters, toLines, WIDE_COLUMNS } from "./board";
+import { PHONE_COLUMNS, randomLetter, rowsNeeded, shuffle, toLetters, toLines, WIDE_COLUMNS, wordsToLetters } from "./board";
 import { FACTS } from "./facts";
 
 describe("the facts", () => {
@@ -36,5 +36,37 @@ describe("the board", () => {
     expect(shuffled).toHaveLength(FACTS.length);
     expect(new Set(shuffled)).toEqual(new Set(FACTS));
     expect(shuffled).not.toEqual(FACTS);
+  });
+});
+
+describe("the boarding pass while it fills in", () => {
+  const show = (words: string, columns: number, rows: number) => {
+    const { letters, columns: wide } = wordsToLetters(words, columns, rows);
+    expect(letters.length % wide).toBe(0);
+    return Array.from({ length: letters.length / wide }, (_, row) => letters.slice(row * wide, (row + 1) * wide).join("").trimEnd());
+  };
+
+  it("shows a short name on one row, and nothing when it wasn't found", () => {
+    expect(show("Blinkit", 12, 1)).toEqual(["BLINKIT"]);
+    expect(show("", 12, 1)).toEqual([""]);
+  });
+
+  it("makes room for a long name instead of cutting it", () => {
+    expect(show("Tata Consultancy Services", 12, 1)).toEqual(["TATA CONSULTANCY SERVICES"]);
+    expect(show("Senior Software Development Engineer in Test", 18, 1)).toEqual(["SENIOR SOFTWARE DEVELOPMENT", "ENGINEER IN TEST"]);
+  });
+
+  it("starts each thing they want on a new row, and leaves off what doesn't fit", () => {
+    expect(show("SQL and Excel\n\nBased in Gurgaon\nTwo years", 18, 2)).toEqual(["SQL AND EXCEL", "BASED IN GURGAON"]);
+  });
+
+  it("keeps a Hindi letter and its sign on one tile", () => {
+    expect(wordsToLetters("हिंदी", 12, 1).letters.filter((letter) => letter !== " ")).toHaveLength(2);
+  });
+
+  it("flips only to letters that can't spell a word", () => {
+    const seen = new Set(Array.from({ length: 2000 }, randomLetter));
+    expect(seen.size).toBe(20);
+    for (const letter of seen) expect(letter).toMatch(/^[B-DF-HJ-NP-TV-XZ]$/);
   });
 });

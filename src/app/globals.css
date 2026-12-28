@@ -660,6 +660,16 @@ html:has(.room[open]) {
   border-radius: 0.1em;
   background: linear-gradient(var(--paper), var(--paper)) center / 100% 1px no-repeat var(--sheet);
 }
+/* On the boarding pass the tiles are black in both themes, so they show up on the card. */
+.pass .board {
+  --sheet: #141618;
+  --paper: #565d60;
+  color: #f1f3f1;
+}
+[data-theme="dark"] .pass .board {
+  --sheet: #000000;
+  --paper: #33393b;
+}
 .tile-old {
   clip-path: inset(50% 0 0 0);
 }

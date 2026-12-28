@@ -10,14 +10,14 @@ type Props = {
   text: string;
   onChange: (text: string) => void;
   onNext: (text: string, spoken: boolean) => void;
-  reading: boolean; // while we work out the company and the role
+  wasSpoken: boolean; // the text that is already there was said aloud
   focus: boolean; // when they came back to change something
 };
 
 /** The one box on the New brief page. Talk, type or paste. What they say goes straight on, to be checked on the pass. */
-export function AskBox({ text, onChange, onNext, reading, focus }: Props) {
+export function AskBox({ text, onChange, onNext, wasSpoken, focus }: Props) {
   const box = useRef<HTMLTextAreaElement>(null);
-  const [spoken, setSpoken] = useState(false);
+  const [spoken, setSpoken] = useState(wasSpoken);
   const voice = useVoice({
     about: "job",
     maxSeconds: DESCRIBE_SECONDS,
@@ -30,7 +30,7 @@ export function AskBox({ text, onChange, onNext, reading, focus }: Props) {
     },
   });
   const recording = voice.state === "recording";
-  const busy = reading || voice.state === "starting" || voice.state === "writing";
+  const busy = voice.state === "starting" || voice.state === "writing";
 
   useEffect(() => {
     if (focus) box.current?.focus();
@@ -75,7 +75,7 @@ export function AskBox({ text, onChange, onNext, reading, focus }: Props) {
               />
             )}
             <p role="status" className={busy ? "absolute inset-x-0 bottom-0 bg-sheet px-5 pt-1 pb-3 font-semibold" : ""}>
-              {voice.state === "writing" ? "Writing down what you said..." : reading ? "Filling in your pass..." : ""}
+              {voice.state === "writing" ? "Writing down what you said..." : ""}
             </p>
           </div>
           {recording ? (

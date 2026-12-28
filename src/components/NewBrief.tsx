@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useLayoutEffect, useRef, useState } from "react";
+import { startTransition, useCallback, useLayoutEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { DESCRIBE_LETTERS, isJobPost, isNothing, type Description } from "@/lib/describe";
 import { fromDateBox } from "@/lib/interview";
@@ -9,6 +9,7 @@ import { post } from "@/lib/post";
 import type { DossierResult } from "@/lib/types";
 import { AskBox } from "./AskBox";
 import { DossierView } from "./DossierView";
+import { FillingPass } from "./FillingPass";
 import { Icon } from "./icons";
 import { hasPost, PassForm, type Job } from "./PassForm";
 import { Sign } from "./Sign";
@@ -32,57 +33,74 @@ function jobText(job: Job) {
 }
 
 /**
- * The home page for signed-in people. One thing at a time: the box, the pass to check, the wait, and the brief.
+ * The home page for signed-in people. One thing at a time: the box, the pass being filled in, the pass to check, the
+ * wait, and the brief.
  * startTransition lets the browser move the boarding pass from one to the next (see Pass.tsx).
  */
 export function NewBrief({ below }: { below: React.ReactNode }) {
   const router = useRouter();
-  const [stage, setStage] = useState<"ask" | "check" | "waiting" | "brief">("ask");
+  const [stage, setStage] = useState<"ask" | "reading" | "check" | "waiting" | "brief">("ask");
   const [text, setText] = useState("");
   const [read, setRead] = useState(""); // the text the pass was filled in from
-  const [reading, setReading] = useState(false);
+  const [spoken, setSpoken] = useState(false); // they said it aloud
+  const [found, setFound] = useState<Job | null>(null); // what we found in it, while the pass fills in
   const [job, setJob] = useState(EMPTY);
   const [resume, setResume] = useState<File | null>(null);
   const [result, setResult] = useState<DossierResult | null>(null);
   const [error, setError] = useState("");
   const [cameBack, setCameBack] = useState(false);
+  const asking = useRef(false); // so two quick taps on Next ask only once
   const screen = useRef<HTMLDivElement>(null);
 
   // When the screen changes, move there, so keyboard and screen reader users aren't left behind. A layout effect does
   // it before the browser takes the picture that the boarding pass moves to.
   useLayoutEffect(() => {
-    if (stage !== "waiting" && stage !== "brief") return;
+    if (stage === "ask" || stage === "check") return; // these two choose their own place
     screen.current?.focus({ preventScroll: true });
     window.scrollTo(0, 0);
   }, [stage]);
 
   /** Shows the pass, filled in with as much as we know. */
-  function showPass(next: Job, from: string) {
+  const showPass = useCallback((next: Job, from: string) => {
     startTransition(() => {
       setJob(next);
       setRead(from);
-      setReading(false);
       setError("");
       setStage("check");
     });
-  }
+  }, []);
+
+  const passFilled = useCallback(() => {
+    if (found) showPass(found, text);
+  }, [found, text, showPass]);
 
   /** Finds the company and the role in what they said, typed or pasted. */
-  async function next(words: string, spoken: boolean) {
-    setError("");
+  async function next(words: string, aloud: boolean) {
+    if (asking.current) return;
     if (words === read) return showPass(job, read); // they only went back to look
-    setReading(true);
+    asking.current = true;
+    startTransition(() => {
+      setError("");
+      setSpoken(aloud);
+      setFound(null);
+      setStage("reading");
+    });
     try {
-      const found = await postJson<Description>("/api/describe", { text: words.trim().slice(0, DESCRIBE_LETTERS) });
-      const isPost = isJobPost(words, spoken);
-      if (!isPost && isNothing(found)) throw new Error("We couldn't find a company, a role or anything about a job in that.");
-      const { company, heard, maybe, role, details } = found;
+      const answer = await postJson<Description>("/api/describe", { text: words.trim().slice(0, DESCRIBE_LETTERS) });
+      const isPost = isJobPost(words, aloud);
+      if (!isPost && isNothing(answer)) throw new Error("We couldn't find a company, a role or anything about a job in that.");
+      const { company, heard, maybe, role, details } = answer;
       const jobTitle = role || (isPost ? (findJobTitle(words) ?? "") : "");
       // Only something said aloud can be misheard. In a post, the name is spelled the way they spell it.
-      showPass({ ...EMPTY, company, heard: isPost ? "" : heard, maybe: isPost ? "" : maybe, role: jobTitle, details: isPost ? words.trim() : details.join("\n"), isPost, at: job.at }, words);
+      setFound({ ...EMPTY, company, heard: isPost ? "" : heard, maybe: isPost ? "" : maybe, role: jobTitle, details: isPost ? words.trim() : details.join("\n"), isPost, at: job.at });
     } catch (err) {
-      setReading(false);
-      setError(err instanceof Error ? err.message : "Something went wrong.");
+      startTransition(() => {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setCameBack(true);
+        setStage("ask");
+      });
+    } finally {
+      asking.current = false;
     }
   }
 
@@ -136,6 +154,7 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
     startTransition(() => {
       setStage("ask");
       setText("");
+      setSpoken(false);
       setRead("");
       setJob(EMPTY);
       setResult(null);
@@ -161,6 +180,14 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
           })
         }
       />
+    );
+  }
+
+  if (stage === "reading") {
+    return (
+      <div ref={screen} tabIndex={-1} className="outline-none">
+        <FillingPass said={text.trim()} spoken={spoken} found={found} onFilled={passFilled} />
+      </div>
     );
   }
 
@@ -190,7 +217,7 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
         <p id="job-help" className="mt-3 mb-6 text-lg sm:text-xl">
           Say it, type it, or paste the whole job post. English, Hindi and Hinglish all work.
         </p>
-        <AskBox text={text} onChange={setText} onNext={next} reading={reading} focus={cameBack} />
+        <AskBox text={text} onChange={setText} onNext={next} wasSpoken={spoken} focus={cameBack} />
         {error ? (
           <div className="mt-4">
             <p role="alert" className="problem">{error}</p>

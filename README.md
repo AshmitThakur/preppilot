@@ -60,7 +60,7 @@ Boarding pass -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Interview date | `src/lib/interview.ts`, `src/app/api/plan/route.ts` | Date, countdown and status. All dates are Indian time |
 | Calendar file | `src/lib/calendar.ts` | Writes the `.ics` file with its two reminders |
 | News updates | `src/app/api/updates/route.ts` | One news search, no AI. Keeps only stories the brief doesn't have |
-| Waiting screen | `src/lib/facts.ts`, `src/lib/board.ts` | Short facts with their sources and years, shuffled and laid out as a departure board |
+| Waiting screen | `src/lib/facts.ts`, `src/lib/board.ts` | Short facts with their sources and years, shuffled and laid out as a departure board. The same letters flip on the boarding pass while it is filled in, always random until the answer is there |
 
 ## Design decisions
 
