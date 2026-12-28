@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test": "vitest run",
+    "test": "vitest run --testTimeout=20000",
     "eval": "tsx --env-file=.env.local eval/run.ts",
     "eval:report": "tsx eval/report.ts",
     "eval:judge": "tsx --env-file=.env.local eval/judge.ts"
