@@ -126,6 +126,10 @@ export default function LoginPage() {
               )}
             </div>
           </Pass>
+          <p className="mt-5 text-muted">
+            Before you sign in, you can read{" "}
+            <Link href="/privacy" className="text-link inline-block py-2">what we save and who else gets it</Link>.
+          </p>
         </OnSign>
       </main>
     </>

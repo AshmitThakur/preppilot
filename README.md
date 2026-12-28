@@ -2,7 +2,7 @@
 
 Say where your interview is. Get a one-page brief on the company, the role and what they'll ask you, then practise with an interviewer who argues back.
 
-**Live demo:** _coming soon_ · **1-minute video:** _coming soon_
+**Live demo:** https://preppilot-rosy.vercel.app · **1-minute video:** _coming soon_
 
 ## What it does
 
@@ -21,7 +21,7 @@ Sign in and answer one question, "Where's your interview?", by talking, typing o
 
 Each brief can have an interview date. History is a departures board: the next interview first, with a countdown, how many questions you've ticked, and a status. The next three are also on the New brief page. "Add to calendar" downloads a calendar file with reminders one day and one hour before, and "Check for updates" looks for news that came out after the brief was made.
 
-Briefs are saved to your history and download as a PDF. Signed-out visitors get a landing page at `/` and a finished sample brief at `/sample`.
+Briefs are saved to your history and download as a PDF. Signed-out visitors get a landing page at `/` and a finished sample brief at `/sample`. `/privacy` says what is saved, who else gets it and how to have it deleted.
 
 ## How it works
 

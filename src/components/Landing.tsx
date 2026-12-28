@@ -48,6 +48,11 @@ export function Landing() {
           </dl>
         </div>
       </main>
+      <footer className="border-t border-rule">
+        <div className="mx-auto w-full max-w-6xl px-5 py-5">
+          <Link href="/privacy" className="text-link inline-block py-2">Privacy</Link>
+        </div>
+      </footer>
     </>
   );
 }
