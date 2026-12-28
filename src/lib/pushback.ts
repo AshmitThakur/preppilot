@@ -11,6 +11,17 @@ export function isQuote(quote: string, text: string): boolean {
   return wanted !== "" && ` ${words(text).join(" ")} `.includes(` ${wanted} `);
 }
 
+/** Splits `text` around the quote, so it can be marked where it was said. Null when it isn't in there. */
+export function cutOut(quote: string, text: string): { before: string; claim: string; after: string } | null {
+  const inside = words(quote).join("[^\\p{L}\\p{M}\\p{N}]+");
+  if (!inside) return null;
+  // Whole words only. A comma or full stop right behind the quote stays with it.
+  const found = new RegExp(`(^|[^\\p{L}\\p{M}\\p{N}])(${inside}(?![\\p{L}\\p{M}\\p{N}])[^\\p{L}\\p{M}\\p{N}\\s]*)`, "iu").exec(text);
+  if (!found) return null;
+  const start = found.index + found[1].length;
+  return { before: text.slice(0, start).trimEnd(), claim: found[2], after: text.slice(start + found[2].length).trimStart() };
+}
+
 const quoteFrom = (said: string[]) =>
   z
     .string()
@@ -54,6 +65,14 @@ export function scorecardSchema(said: string[]) {
 }
 
 export type Scorecard = z.infer<ReturnType<typeof scorecardSchema>>;
+
+/** The score to work on first: the lowest one. Null when they are all the same. */
+export function lowestScore(card: Scorecard): keyof typeof SCORES | null {
+  // When two are equally low, proof matters more than polish.
+  const keys = ["evidence", "defence", "structure", "clarity"] as const;
+  const lowest = keys.reduce((low, key) => (card[key].score < card[low].score ? key : low));
+  return keys.every((key) => card[key].score === card[lowest].score) ? null : lowest;
+}
 
 const answer = z.string().trim().min(20, "Say or write at least a sentence or two.").max(4000, "Keep it under 4,000 characters.");
 

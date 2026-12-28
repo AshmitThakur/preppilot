@@ -2,6 +2,7 @@
 
 import { useEffect } from "react";
 import { Header } from "@/components/Header";
+import { Sign } from "@/components/Sign";
 
 /** Shown when a page fails to load, for example when the database can't be reached. */
 export default function ErrorPage({ error, retry }: { error: unknown; retry: () => void }) {
@@ -12,12 +13,14 @@ export default function ErrorPage({ error, retry }: { error: unknown; retry: () 
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-3xl flex-1 px-5 py-16">
-        <h1 className="headline text-4xl">This page couldn&apos;t load</h1>
-        <p className="mt-3 text-muted">Something went wrong on our side. Try again in a minute.</p>
-        <button onClick={() => retry()} className="btn-main mt-6">
-          Try again
-        </button>
+      <main className="flex-1">
+        <Sign className="py-10 sm:py-16">
+          <h1 className="headline text-5xl sm:text-7xl">This page couldn&apos;t load</h1>
+          <p className="mt-3 text-lg">Something went wrong on our side. Try again in a minute.</p>
+          <button onClick={() => retry()} className="btn-main mt-6">
+            Try again
+          </button>
+        </Sign>
       </main>
     </>
   );

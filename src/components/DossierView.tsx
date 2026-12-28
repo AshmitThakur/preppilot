@@ -9,8 +9,10 @@ import { Checklist } from "./Checklist";
 import { InterviewPlan } from "./InterviewPlan";
 import { NewsUpdates } from "./NewsUpdates";
 import { PdfButton } from "./PdfButton";
+import { Practice } from "./Practice";
 import { PractiseButton } from "./PractiseButton";
 import { ResumeMatch } from "./ResumeMatch";
+import { OnSign, Sign } from "./Sign";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -68,124 +70,131 @@ function SectionMenu({ hasSources }: { hasSources: boolean }) {
   );
 }
 
-export function DossierView({ result, isSample }: { result: DossierResult; isSample?: boolean }) {
+/** `top` is shown on the sign, above the boarding pass. */
+export function DossierView({ result, isSample, top }: { result: DossierResult; isSample?: boolean; top?: React.ReactNode }) {
   const { id, company, jobTitle, dossier, sources, notes, run, createdAt, plan } = result;
   const sourceByNumber = new Map(sources.map((s) => [s.n, s]));
   const facts = companyLines(dossier.company);
   const date = createdAt ? new Date(createdAt) : new Date();
 
   return (
-    <div className="w-full lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12 print:block">
-      <SectionMenu hasSources={sources.length > 0} />
-
-      <article className="print-sheet wrap-anywhere min-w-0">
+    <Practice briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample}>
+      <Sign tuck className="pt-4 sm:pt-6">
+        <div className="min-h-11">{top}</div>
+      </Sign>
+      <OnSign>
         <BoardingPass result={result} />
-        <div className="no-print mt-6">
-          <PractiseButton briefId={id} questions={dossier.questions} savedReady={plan?.ready} />
-        </div>
-        <div className="no-print mt-4 flex flex-wrap items-center justify-between gap-3">
-          <PdfButton result={result} />
-          {run ? (
-            <p className="font-mono text-sm text-muted">
-              Written by {run.model} in {(run.latencyMs / 1000).toFixed(1)} s
-            </p>
-          ) : null}
-        </div>
-        {id ? <InterviewPlan id={id} company={company} jobTitle={jobTitle} saved={plan} /> : null}
-        {/* The PDF has this plain heading instead of the boarding pass. */}
-        <header className="hidden items-baseline justify-between gap-4 print:flex">
-          <h1 className="headline text-2xl">{company}</h1>
-          <p className="shrink-0 text-[9.5pt] text-muted">Interview brief, {formatDate(date, "long")}</p>
-        </header>
+      </OnSign>
+      <div className="mx-auto w-full max-w-6xl px-5 pt-6 pb-16 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12 print:block print:p-0">
+        <SectionMenu hasSources={sources.length > 0} />
 
-        {dossier.short ? <p className="problem mt-6 print:mt-1 print:text-[9.5pt]">{dossier.match ? SHORT_NOTE : SHORT_NOTE_NO_MATCH}</p> : null}
-        {notes.length ? (
-          <div className="no-print problem mt-6 space-y-1">
-            {notes.map((note) => (
-              <p key={note}>{note}</p>
-            ))}
-          </div>
-        ) : null}
-
-        <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
-          <BeforeYouWalkIn dossier={dossier} />
-
-          <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample} />
-
-          <Section id="role" title="The role">
-            <p>{dossier.role}</p>
-          </Section>
-
-          <Section id="match" title="Resume match">
-            {dossier.match ? (
-              <ResumeMatch match={dossier.match} />
-            ) : (
-              <p className="text-muted">
-                No resume match in this brief. To get one, add your resume{dossier.short ? ", and say what the job asks for," : ""} when you make a brief.
-              </p>
-            )}
-            {dossier.eligibility?.length ? (
-              <p className="border-t border-rule pt-3 print:border-0 print:pt-0">
-                <span className="font-semibold">Eligibility, not scored: </span>
-                {dossier.eligibility.join("; ")}
+        <article className="print-sheet wrap-anywhere min-w-0">
+          <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-3">
+            {/* A brief that couldn't be saved can't be practised, because the server reads the question from it. */}
+            {id || isSample ? <PractiseButton /> : null}
+            <PdfButton result={result} />
+            {run ? (
+              <p className="font-mono text-sm text-muted">
+                Written by {run.model} in {(run.latencyMs / 1000).toFixed(1)} s
               </p>
             ) : null}
-          </Section>
+          </div>
+          {id ? <InterviewPlan id={id} company={company} jobTitle={jobTitle} saved={plan} /> : null}
+          {/* The PDF has this plain heading instead of the boarding pass. */}
+          <header className="hidden items-baseline justify-between gap-4 print:flex">
+            <h1 className="headline text-2xl">{company}</h1>
+            <p className="shrink-0 text-[9.5pt] text-muted">Interview brief, {formatDate(date, "long")}</p>
+          </header>
 
-          <Section id="company" title="The company">
-            {facts.map(({ label, text, source }) => (
-              <p key={label}>
-                <span className="font-semibold">{label}: </span>
-                {text}
-                <Cite source={source ? sourceByNumber.get(source) : undefined} />
-              </p>
-            ))}
-            {facts.length ? null : <p className="text-muted">We found no company facts we could back up with a source.</p>}
-          </Section>
-
-          <Section id="news" title="Recent news">
-            {dossier.news.length ? (
-              <ul className="list-disc space-y-1 pl-5 print:space-y-0">
-                {dossier.news.map((item, i) => (
-                  <li key={i}>
-                    {item.headline}
-                    <Cite source={sourceByNumber.get(item.source)} />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="text-muted">No news from the last six months found.</p>
-            )}
-            {id ? <NewsUpdates id={id} saved={plan} /> : null}
-          </Section>
-
-          <Section id="ask" title="Questions to ask them">
-            <ul className="list-disc space-y-1 pl-5 print:space-y-0">
-              {dossier.askThem.map((q, i) => (
-                <li key={i}>{q}</li>
+          {dossier.short ? <p className="problem mt-6 print:mt-1 print:text-[9.5pt]">{dossier.match ? SHORT_NOTE : SHORT_NOTE_NO_MATCH}</p> : null}
+          {notes.length ? (
+            <div className="no-print problem mt-6 space-y-1">
+              {notes.map((note) => (
+                <p key={note}>{note}</p>
               ))}
-            </ul>
-          </Section>
-
-          {sources.length ? (
-            <div className="print-if-room">
-              <Section id="sources" title="Sources">
-                <ol className="print:text-[9pt] print:leading-[1.2]">
-                  {sources.map((s) => (
-                    // Side by side, so a long title wraps under itself and not under the number.
-                    <li key={s.n} className="flex gap-1.5">
-                      <span className="shrink-0 py-0.5 print:py-0">[{s.n}]</span>
-                      <a href={s.url} target="_blank" rel="noreferrer" className="text-link min-w-0 py-0.5 print:py-0">
-                        {s.title}
-                      </a>
-                    </li>
-                  ))}
-                </ol>
-              </Section>
             </div>
           ) : null}
-        </div>
-      </article>
-    </div>
+
+          <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
+            <BeforeYouWalkIn dossier={dossier} />
+
+            <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample} />
+
+            <Section id="role" title="The role">
+              <p>{dossier.role}</p>
+            </Section>
+
+            <Section id="match" title="Resume match">
+              {dossier.match ? (
+                <ResumeMatch match={dossier.match} />
+              ) : (
+                <p className="text-muted">
+                  No resume match in this brief. To get one, add your resume{dossier.short ? ", and say what the job asks for," : ""} when you make a brief.
+                </p>
+              )}
+              {dossier.eligibility?.length ? (
+                <p className="border-t border-rule pt-3 print:border-0 print:pt-0">
+                  <span className="font-semibold">Eligibility, not scored: </span>
+                  {dossier.eligibility.join("; ")}
+                </p>
+              ) : null}
+            </Section>
+
+            <Section id="company" title="The company">
+              {facts.map(({ label, text, source }) => (
+                <p key={label}>
+                  <span className="font-semibold">{label}: </span>
+                  {text}
+                  <Cite source={source ? sourceByNumber.get(source) : undefined} />
+                </p>
+              ))}
+              {facts.length ? null : <p className="text-muted">We found no company facts we could back up with a source.</p>}
+            </Section>
+
+            <Section id="news" title="Recent news">
+              {dossier.news.length ? (
+                <ul className="list-disc space-y-1 pl-5 print:space-y-0">
+                  {dossier.news.map((item, i) => (
+                    <li key={i}>
+                      {item.headline}
+                      <Cite source={sourceByNumber.get(item.source)} />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-muted">No news from the last six months found.</p>
+              )}
+              {id ? <NewsUpdates id={id} saved={plan} /> : null}
+            </Section>
+
+            <Section id="ask" title="Questions to ask them">
+              <ul className="list-disc space-y-1 pl-5 print:space-y-0">
+                {dossier.askThem.map((q, i) => (
+                  <li key={i}>{q}</li>
+                ))}
+              </ul>
+            </Section>
+
+            {sources.length ? (
+              <div className="print-if-room">
+                <Section id="sources" title="Sources">
+                  <ol className="print:text-[9pt] print:leading-[1.2]">
+                    {sources.map((s) => (
+                      // Side by side, so a long title wraps under itself and not under the number.
+                      <li key={s.n} className="flex gap-1.5">
+                        <span className="shrink-0 py-0.5 print:py-0">[{s.n}]</span>
+                        <a href={s.url} target="_blank" rel="noreferrer" className="text-link min-w-0 py-0.5 print:py-0">
+                          {s.title}
+                        </a>
+                      </li>
+                    ))}
+                  </ol>
+                </Section>
+              </div>
+            ) : null}
+          </div>
+        </article>
+      </div>
+    </Practice>
   );
 }

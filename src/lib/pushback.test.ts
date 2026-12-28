@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { geminiAudioType } from "./audio";
 import { buildFollowUpPrompt, buildScorecardPrompt } from "./prompt";
-import { pushbackExample } from "./pushback-example";
-import { followUpSchema, isQuote, PushbackRequestSchema, ROUNDS, scorecardSchema } from "./pushback";
+import { pushbackExample, pushbackMoment } from "./pushback-example";
+import { cutOut, followUpSchema, isQuote, lowestScore, PushbackRequestSchema, ROUNDS, scorecardSchema } from "./pushback";
 
 const first = "Um, I built a mess menu app in React. It was really fast, and I improved performance by 50%.";
 const reply = "I timed the page before and after, on my own phone.";
@@ -20,6 +20,46 @@ describe("isQuote", () => {
   it("works in Hindi", () => {
     expect(isQuote("ऐप को तेज़ बनाया", "मैंने ऐप को तेज़ बनाया।")).toBe(true);
   });
+});
+
+describe("cutOut", () => {
+  it("finds the claim where it was said, and loses nothing", () => {
+    expect(cutOut("it was really fast", first)).toEqual({
+      before: "Um, I built a mess menu app in React.",
+      claim: "It was really fast,",
+      after: "and I improved performance by 50%.",
+    });
+  });
+
+  it("works at both ends, in Hindi, and with symbols in between", () => {
+    expect(cutOut("Um I built", first)).toMatchObject({ before: "", claim: "Um, I built" });
+    expect(cutOut("performance by 50", first)).toMatchObject({ claim: "performance by 50%.", after: "" });
+    expect(cutOut("तेज़ बनाया", "मैंने ऐप को तेज़ बनाया।")).toEqual({ before: "मैंने ऐप को", claim: "तेज़ बनाया।", after: "" });
+  });
+
+  it("only takes whole words that are really there", () => {
+    expect(cutOut("prove", first)).toBeNull();
+    expect(cutOut("I improved it by 80%", first)).toBeNull();
+    expect(cutOut("?!", first)).toBeNull();
+  });
+});
+
+describe("the score to fix first", () => {
+  const card = pushbackExample.card;
+  const scores = (clarity: number, structure: number, evidence: number, defence: number) => ({
+    ...card,
+    clarity: { ...card.clarity, score: clarity },
+    structure: { ...card.structure, score: structure },
+    evidence: { ...card.evidence, score: evidence },
+    defence: { ...card.defence, score: defence },
+  });
+
+  it("is the lowest one, and proof comes first when two are as low", () => {
+    expect(lowestScore(scores(4, 1, 2, 4))).toBe("structure");
+    expect(lowestScore(scores(2, 3, 2, 4))).toBe("evidence");
+  });
+
+  it("is nothing when they are all the same", () => expect(lowestScore(scores(5, 5, 5, 5))).toBeNull());
 });
 
 describe("a follow-up", () => {
@@ -81,4 +121,8 @@ it("the written example follows the same rules as a real practice", () => {
   const { answer, rounds, card } = pushbackExample;
   expect(rounds).toHaveLength(ROUNDS);
   expect(scorecardSchema([answer, ...rounds.map((r) => r.reply)]).safeParse(card).success).toBe(true);
+  // Each claim is in the answer it is shown in.
+  expect(cutOut(rounds[0].claim, answer)).not.toBeNull();
+  expect(cutOut(rounds[1].claim, rounds[0].reply)).not.toBeNull();
+  expect(cutOut(pushbackMoment.claim, pushbackMoment.answer)).not.toBeNull();
 });

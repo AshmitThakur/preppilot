@@ -5,6 +5,8 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Header } from "@/components/Header";
+import { Pass } from "@/components/Pass";
+import { OnSign, Sign } from "@/components/Sign";
 
 /** /auth/callback sends people here with ?error=link when Google or an email link didn't sign them in. */
 function LinkError() {
@@ -58,60 +60,73 @@ export default function LoginPage() {
   return (
     <>
       <Header />
-      <main className="mx-auto w-full max-w-md flex-1 px-5 py-12 sm:py-20">
-        <h1 className="headline text-4xl sm:text-5xl">Sign in</h1>
-        <p className="mt-3 text-lg">Use Google, or get a link by email. No password needed.</p>
-
-        <div className="mt-8 space-y-4">
-          {status === "idle" ? (
-            <Suspense fallback={null}>
-              <LinkError />
-            </Suspense>
-          ) : null}
-          <button
-            type="button"
-            onClick={continueWithGoogle}
-            className="btn-plain flex w-full items-center justify-center gap-3 py-3 text-lg"
+      <main className="flex-1 pb-14">
+        <Sign tuck className="pt-8 sm:pt-12">
+          <h1 className="headline text-6xl sm:text-7xl">Sign in</h1>
+          <p className="mt-2 text-lg sm:text-xl">Use Google, or get a link by email. No password needed.</p>
+        </Sign>
+        <OnSign>
+          <Pass
+            still
+            stub={
+              <>
+                <p className="font-mono text-sm text-muted">Not sure yet?</p>
+                <p className="mt-1">
+                  <Link href="/sample" className="text-link inline-block py-2 text-lg font-semibold">See a sample brief</Link>
+                </p>
+              </>
+            }
           >
-            <GoogleLogo />
-            Continue with Google
-          </button>
-          <p className="text-center text-muted">or</p>
-        </div>
+            <div className="max-w-md">
+              <div className="space-y-4">
+                {status === "idle" ? (
+                  <Suspense fallback={null}>
+                    <LinkError />
+                  </Suspense>
+                ) : null}
+                <button
+                  type="button"
+                  onClick={continueWithGoogle}
+                  className="btn-plain flex w-full items-center justify-center gap-3 py-3 text-lg"
+                >
+                  <GoogleLogo />
+                  Continue with Google
+                </button>
+                <p className="text-center text-muted">or</p>
+              </div>
 
-        {status === "sent" ? (
-          <div role="status" className="wrap-anywhere mt-4 overflow-hidden rounded-xl bg-sheet">
-            <p className="bg-mark px-5 py-2 font-mono text-sm text-on-mark">Link sent</p>
-            <p className="p-5">
-              <span className="font-semibold">Check your inbox.</span> We sent a sign-in link to {email}. Open it in this
-              same browser.
-            </p>
-          </div>
-        ) : (
-          <form onSubmit={sendLink} className="mt-4 space-y-4">
-            <label htmlFor="email" className="mb-1.5 block font-semibold">Email</label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="you@example.com"
-              className="field"
-            />
-            <button
-              disabled={status === "sending"}
-              className="btn-main w-full text-lg"
-            >
-              {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
-            </button>
-            {status === "error" ? <p role="alert" className="problem">{message}</p> : null}
-          </form>
-        )}
-
-        <p className="mt-8">
-          <Link href="/sample" className="text-link inline-block py-2">See a sample brief</Link>
-        </p>
+              {status === "sent" ? (
+                <div role="status" className="wrap-anywhere mt-4 overflow-hidden rounded-xl border border-rule">
+                  <p className="bg-mark px-5 py-2 font-mono text-sm text-on-mark">Link sent</p>
+                  <p className="p-5">
+                    <span className="font-semibold">Check your inbox.</span> We sent a sign-in link to {email}. Open it in this
+                    same browser.
+                  </p>
+                </div>
+              ) : (
+                <form onSubmit={sendLink} className="mt-4 space-y-4">
+                  <label htmlFor="email" className="mb-1.5 block font-semibold">Email</label>
+                  <input
+                    id="email"
+                    type="email"
+                    required
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                    placeholder="you@example.com"
+                    className="field"
+                  />
+                  <button
+                    disabled={status === "sending"}
+                    className="btn-main w-full text-lg"
+                  >
+                    {status === "sending" ? "Sending link..." : "Email me a sign-in link"}
+                  </button>
+                  {status === "error" ? <p role="alert" className="problem">{message}</p> : null}
+                </form>
+              )}
+            </div>
+          </Pass>
+        </OnSign>
       </main>
     </>
   );

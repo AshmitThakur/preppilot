@@ -1,8 +1,10 @@
 import { Suspense } from "react";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/Header";
 import { DossierView } from "@/components/DossierView";
+import { Icon } from "@/components/icons";
 import { PageLoading } from "@/components/PageLoading";
 import { PLAN_COLUMNS, type Plan } from "@/lib/interview";
 import { findJobTitle } from "@/lib/job-title";
@@ -55,8 +57,11 @@ async function SavedDossier({ params }: { params: Promise<{ id: string }> }) {
   return (
     <>
       <Header email={user.email} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <DossierView result={result} />
+      <main className="flex-1">
+        <DossierView
+          result={result}
+          top={<Link href="/history" className="inline-flex items-center gap-2 py-1.5 font-semibold underline-offset-4 hover:underline"><Icon name="back" /> All your interviews</Link>}
+        />
       </main>
     </>
   );

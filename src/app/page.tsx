@@ -1,8 +1,9 @@
 import { Suspense } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { Header } from "@/components/Header";
-import { DossierForm } from "@/components/DossierForm";
 import { Landing } from "@/components/Landing";
+import { NewBrief } from "@/components/NewBrief";
+import { NextUp } from "@/components/NextUp";
 import { PageLoading } from "@/components/PageLoading";
 
 // Reading the login cookie happens at request time, so it sits inside <Suspense>
@@ -17,8 +18,9 @@ async function LandingOrForm() {
   return (
     <>
       <Header email={user.email} />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <DossierForm />
+      <main className="flex-1">
+        {/* The box can be used right away. The interviews under it come a moment later. */}
+        <NewBrief below={<Suspense fallback={null}><NextUp /></Suspense>} />
       </main>
     </>
   );

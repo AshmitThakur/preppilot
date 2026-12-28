@@ -30,11 +30,15 @@ export function FindJobPost({ company, role, onPick }: Props) {
   }
 
   return (
-    <div className="mt-3 space-y-3">
-      <p>That&apos;s not much to go on. The real job post would make a better brief.</p>
-      <button type="button" onClick={find} disabled={loading || !company.trim() || !role.trim()} className="btn-plain text-sm">
-        {loading ? "Looking..." : "Find the job post"}
-      </button>
+    <div className="mt-6 space-y-4">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+        <p>
+          <span className="font-semibold">That&apos;s not much to go on.</span> The real job post would make a better brief.
+        </p>
+        <button type="button" onClick={find} disabled={loading || !company.trim() || !role.trim()} className="btn-plain">
+          {loading ? "Looking..." : "Find the job post"}
+        </button>
+      </div>
       <div role="status">
         {posts?.length ? (
           <>

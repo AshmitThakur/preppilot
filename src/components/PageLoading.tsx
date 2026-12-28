@@ -1,10 +1,14 @@
-/** Shown for a moment while a page checks who is signed in. It keeps the dark bar in place and doesn't move. */
+import { Sign } from "./Sign";
+
+/** Shown for a moment while a page checks who is signed in. The bar and the sign are where the page will have them. */
 export function PageLoading() {
   return (
     <>
-      <div className="night h-[53px] border-b border-rule bg-paper" />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <p className="font-mono text-sm text-muted">Loading...</p>
+      <div className="site-header night h-[53px] border-b border-rule bg-paper" />
+      <main className="flex-1">
+        <Sign className="py-10">
+          <p className="min-h-24 font-mono text-sm">Loading...</p>
+        </Sign>
       </main>
     </>
   );

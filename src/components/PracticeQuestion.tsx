@@ -3,56 +3,49 @@
 import { useState } from "react";
 import Link from "next/link";
 import { post } from "@/lib/post";
-import type { FollowUp } from "@/lib/pushback";
 import type { Feedback } from "@/lib/schema";
 import { AnswerBox } from "./AnswerBox";
-import { askPushback, Pushback, unlockVoice } from "./Pushback";
-import { PushbackExample } from "./PushbackParts";
+import { usePractice } from "./Practice";
 
 type Props = { dossierId: string | null; index: number; question: string; isSample?: boolean };
 
-/** Inside an opened question: write or say an answer, then get feedback on it or have it questioned. */
+/** Inside an opened question: write or say an answer, then have it challenged in the interview room, or checked right here. */
 export function PracticeQuestion({ dossierId, index, question, isSample }: Props) {
-  const [answer, setAnswer] = useState("");
-  const [loading, setLoading] = useState<"feedback" | "pushback" | null>(null);
+  const { answers, setAnswer, open, pushBack } = usePractice();
+  const answer = answers[index] ?? "";
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
   const [feedback, setFeedback] = useState<Feedback | null>(null);
-  const [recording, setRecording] = useState(false);
-  const [first, setFirst] = useState<FollowUp | null>(null);
 
   /** Both buttons send the form. Which one was pressed decides what happens to the answer. */
   async function submit(e: React.SubmitEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!dossierId) return;
-    const wants = (e.nativeEvent.submitter as HTMLButtonElement | null)?.value === "feedback" ? "feedback" : "pushback";
     setError("");
     setFeedback(null);
-    setLoading(wants);
-    if (wants === "pushback") unlockVoice();
+    if ((e.nativeEvent.submitter as HTMLButtonElement | null)?.value !== "feedback") return pushBack(index);
+
+    setLoading(true);
     try {
-      if (wants === "pushback") {
-        setFirst((await askPushback(dossierId, index, answer, [])).followUp ?? null);
-      } else {
-        const { feedback } = await post<{ feedback: Feedback }>("/api/practice", {
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ dossierId, questionIndex: index, answer }),
-        });
-        setFeedback(feedback);
-      }
+      const { feedback } = await post<{ feedback: Feedback }>("/api/practice", {
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ dossierId, questionIndex: index, answer }),
+      });
+      setFeedback(feedback);
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {
-      setLoading(null);
+      setLoading(false);
     }
   }
 
   if (isSample) {
     return (
-      <div className="space-y-5">
+      <div className="space-y-3">
         <p>
-          <Link href="/login" className="text-link">Sign in</Link> to practise your own answers. This is how one goes:
+          <Link href="/login" className="text-link">Sign in</Link> to practise your own answers.
         </p>
-        <PushbackExample className="space-y-8" under={question} />
+        <button type="button" onClick={() => open()} className="btn-plain text-sm">See how it goes, with a made-up answer</button>
       </div>
     );
   }
@@ -60,10 +53,6 @@ export function PracticeQuestion({ dossierId, index, question, isSample }: Props
   // The server reads the question from the saved brief, so practice only works on a saved one.
   if (!dossierId) {
     return <p className="text-muted">Practice works on briefs saved to your account. This one isn&apos;t saved.</p>;
-  }
-
-  if (first) {
-    return <Pushback dossierId={dossierId} index={index} answer={answer.trim()} first={first} onClose={() => setFirst(null)} />;
   }
 
   return (
@@ -74,18 +63,12 @@ export function PracticeQuestion({ dossierId, index, question, isSample }: Props
           id={`answer-${index}`}
           label={`Practise your answer to: ${question}`}
           value={answer}
-          onChange={setAnswer}
-          onBusy={setRecording}
-          disabled={!!loading}
-        />
-        <div className="flex flex-wrap gap-3">
-          <button value="pushback" disabled={!!loading || recording} className="btn-main px-4 py-1.5 text-sm">
-            {loading === "pushback" ? "Thinking..." : "Push back on my answer"}
-          </button>
-          <button value="feedback" disabled={!!loading || recording} className="btn-plain text-sm">
-            {loading === "feedback" ? "Checking..." : "Check my answer"}
-          </button>
-        </div>
+          onChange={(text) => setAnswer(index, text)}
+          disabled={loading}
+        >
+          <button value="pushback" disabled={loading} className="btn-main order-first px-4 py-1.5 text-sm">Push back on my answer</button>
+          <button value="feedback" disabled={loading} className="btn-plain text-sm">{loading ? "Checking..." : "Check my answer"}</button>
+        </AnswerBox>
         <p className="text-sm text-muted">
           We don&apos;t save your recording or your answer. Recordings go to Google to be turned into text, and answers go
           to Google or Groq. Google may use them to improve its products and people there may review them, so leave out

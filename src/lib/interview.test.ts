@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { interviewFile } from "./calendar";
-import { countdown, formatDateTime, fromDateBox, toDateBox } from "./interview";
+import { countdown, formatComingUp, formatDateTime, fromDateBox, toDateBox } from "./interview";
 import { PlanRequestSchema } from "./schema";
 
 describe("interview dates", () => {
@@ -12,6 +12,7 @@ describe("interview dates", () => {
 
   it("writes them out", () => {
     expect(formatDateTime("2027-01-02T10:00:00Z")).toBe("2 Jan 2027, 3:30 pm");
+    expect(formatComingUp("2027-01-02T10:00:00Z")).toBe("Sat, 2 Jan, 3:30 pm");
   });
 
   it.each([

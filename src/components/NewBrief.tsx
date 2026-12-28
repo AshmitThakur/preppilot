@@ -1,0 +1,210 @@
+"use client";
+
+import { startTransition, useLayoutEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { DESCRIBE_LETTERS, isJobPost, isNothing, type Description } from "@/lib/describe";
+import { fromDateBox } from "@/lib/interview";
+import { findJobTitle } from "@/lib/job-title";
+import { post } from "@/lib/post";
+import type { DossierResult } from "@/lib/types";
+import { AskBox } from "./AskBox";
+import { DossierView } from "./DossierView";
+import { Icon } from "./icons";
+import { hasPost, PassForm, type Job } from "./PassForm";
+import { Sign } from "./Sign";
+import { Waiting } from "./Waiting";
+
+const EMPTY: Job = { company: "", heard: "", maybe: "", role: "", details: "", isPost: false, picked: null, told: "", at: "" };
+
+const postJson = <T,>(url: string, data: unknown) =>
+  post<T>(url, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
+
+/** What the server gets as the job description, and whether it is only what somebody told us. */
+function jobText(job: Job) {
+  const role = job.role.trim();
+  if (hasPost(job)) {
+    // A post stays word for word. The role goes above it only when it isn't the one in the post.
+    const text = job.details.trim();
+    return { text: role && role !== findJobTitle(text) ? `Role: ${role}\n${text}` : text, described: false };
+  }
+  const lines = job.details.split("\n").map((line) => line.replace(/^[-•*\s]+/, "").trim()).filter(Boolean);
+  return { text: [`Role: ${role}`, ...lines.map((line) => `- ${line}`)].join("\n"), described: true };
+}
+
+/**
+ * The home page for signed-in people. One thing at a time: the box, the pass to check, the wait, and the brief.
+ * startTransition lets the browser move the boarding pass from one to the next (see Pass.tsx).
+ */
+export function NewBrief({ below }: { below: React.ReactNode }) {
+  const router = useRouter();
+  const [stage, setStage] = useState<"ask" | "check" | "waiting" | "brief">("ask");
+  const [text, setText] = useState("");
+  const [read, setRead] = useState(""); // the text the pass was filled in from
+  const [reading, setReading] = useState(false);
+  const [job, setJob] = useState(EMPTY);
+  const [resume, setResume] = useState<File | null>(null);
+  const [result, setResult] = useState<DossierResult | null>(null);
+  const [error, setError] = useState("");
+  const [cameBack, setCameBack] = useState(false);
+  const screen = useRef<HTMLDivElement>(null);
+
+  // When the screen changes, move there, so keyboard and screen reader users aren't left behind. A layout effect does
+  // it before the browser takes the picture that the boarding pass moves to.
+  useLayoutEffect(() => {
+    if (stage !== "waiting" && stage !== "brief") return;
+    screen.current?.focus({ preventScroll: true });
+    window.scrollTo(0, 0);
+  }, [stage]);
+
+  /** Shows the pass, filled in with as much as we know. */
+  function showPass(next: Job, from: string) {
+    startTransition(() => {
+      setJob(next);
+      setRead(from);
+      setReading(false);
+      setError("");
+      setStage("check");
+    });
+  }
+
+  /** Finds the company and the role in what they said, typed or pasted. */
+  async function next(words: string, spoken: boolean) {
+    setError("");
+    if (words === read) return showPass(job, read); // they only went back to look
+    setReading(true);
+    try {
+      const found = await postJson<Description>("/api/describe", { text: words.trim().slice(0, DESCRIBE_LETTERS) });
+      const isPost = isJobPost(words, spoken);
+      if (!isPost && isNothing(found)) throw new Error("We couldn't find a company, a role or anything about a job in that.");
+      const { company, heard, maybe, role, details } = found;
+      const jobTitle = role || (isPost ? (findJobTitle(words) ?? "") : "");
+      // Only something said aloud can be misheard. In a post, the name is spelled the way they spell it.
+      showPass({ ...EMPTY, company, heard: isPost ? "" : heard, maybe: isPost ? "" : maybe, role: jobTitle, details: isPost ? words.trim() : details.join("\n"), isPost, at: job.at }, words);
+    } catch (err) {
+      setReading(false);
+      setError(err instanceof Error ? err.message : "Something went wrong.");
+    }
+  }
+
+  /** When we couldn't read it. Their words go on the pass as they are, so nothing they wrote is lost. */
+  function fillInMyself() {
+    const isPost = isJobPost(text, false);
+    showPass({ ...EMPTY, role: isPost ? (findJobTitle(text) ?? "") : "", details: text.trim(), isPost, at: job.at }, "");
+  }
+
+  async function make() {
+    startTransition(() => {
+      setError("");
+      setStage("waiting");
+    });
+    const { text: jobDescription, described } = jobText(job);
+    const body = new FormData();
+    body.set("company", job.company.trim());
+    body.set("jobDescription", jobDescription);
+    if (described) body.set("described", "yes");
+    if (resume) body.set("resume", resume);
+
+    try {
+      const made = await post<DossierResult>("/api/dossier", { body });
+      const brief = await saveDate({ ...made, jobTitle: job.role.trim() || findJobTitle(jobDescription) });
+      startTransition(() => {
+        setResult(brief);
+        setStage("brief");
+      });
+    } catch (err) {
+      startTransition(() => {
+        setError(err instanceof Error ? err.message : "Something went wrong.");
+        setStage("check");
+      });
+    }
+  }
+
+  /** The date goes with the saved brief. If that fails, the brief is still fine, so it only gets a note. */
+  async function saveDate(made: DossierResult): Promise<DossierResult> {
+    const interviewAt = job.at ? fromDateBox(job.at) : null;
+    if (!interviewAt || !made.id) return made;
+    try {
+      await postJson("/api/plan", { dossierId: made.id, interviewAt });
+      return { ...made, plan: { interviewAt, status: "preparing", ready: [], updates: [], checkedAt: null } };
+    } catch {
+      return { ...made, notes: [...made.notes, "We couldn't save your interview date. Try adding it again below."] };
+    }
+  }
+
+  /** Back to an empty box. The resume stays, because most people use the same one again. */
+  function startAgain() {
+    startTransition(() => {
+      setStage("ask");
+      setText("");
+      setRead("");
+      setJob(EMPTY);
+      setResult(null);
+      setCameBack(true);
+    });
+    router.refresh(); // so the new brief is on the small board under the box
+  }
+
+  if (stage === "check") {
+    return (
+      <PassForm
+        job={job}
+        setJob={setJob}
+        resume={resume}
+        setResume={setResume}
+        error={error}
+        onMake={make}
+        onBack={() =>
+          startTransition(() => {
+            setError("");
+            setCameBack(true);
+            setStage("ask");
+          })
+        }
+      />
+    );
+  }
+
+  if (stage === "waiting" || (stage === "brief" && result)) {
+    return (
+      <div ref={screen} tabIndex={-1} className="outline-none">
+        {result ? (
+          <DossierView
+            result={result}
+            top={
+              <button type="button" onClick={startAgain} className="inline-flex min-h-11 cursor-pointer items-center gap-2 font-semibold underline-offset-4 hover:underline">
+                <Icon name="back" /> Make another brief
+              </button>
+            }
+          />
+        ) : (
+          <Waiting company={job.company} role={job.role} />
+        )}
+      </div>
+    );
+  }
+
+  return (
+    <>
+      <Sign className="pt-8 pb-8 sm:pt-12 sm:pb-12">
+        <h1 className="headline text-6xl sm:text-8xl">Where&apos;s your interview?</h1>
+        <p id="job-help" className="mt-3 mb-6 text-lg sm:text-xl">
+          Say it, type it, or paste the whole job post. English, Hindi and Hinglish all work.
+        </p>
+        <AskBox text={text} onChange={setText} onNext={next} reading={reading} focus={cameBack} />
+        {error ? (
+          <div className="mt-4">
+            <p role="alert" className="problem">{error}</p>
+            <button type="button" onClick={fillInMyself} className="btn-plain mt-3">Fill in the pass myself</button>
+          </div>
+        ) : null}
+      </Sign>
+      <div className="mx-auto w-full max-w-6xl px-5 pt-4 pb-14">
+        <p className="max-w-[95ch] text-sm text-muted">
+          Your voice goes to Google, and your words to Google or Groq. We don&apos;t save recordings. Google may use both to
+          improve its products, and people there may review them.
+        </p>
+        {below}
+      </div>
+    </>
+  );
+}

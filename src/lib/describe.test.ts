@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkDescription, hasFewDetails, isNothing, isShort, roleInTheirWords, wasMentioned } from "./describe";
+import { checkDescription, hasFewDetails, isJobPost, isNothing, isShort, roleInTheirWords, wasMentioned } from "./describe";
 import { JOBS } from "../../eval/jobs";
 import { buildDescribePrompt, buildPrompt } from "./prompt";
 
@@ -87,4 +87,10 @@ describe("a requirement they mentioned", () => {
     expect(roleInTheirWords(told)).toBe("Backend Developer. What you told us: Must know SQL and Excel; Test the payment screens.");
     expect(roleInTheirWords(JOBS[0].text)).toBeNull();
   });
+});
+
+it("keeps a pasted job post as it is, but never takes speech for one", () => {
+  expect(isJobPost(JOBS[0].text, false)).toBe(true);
+  expect(isJobPost(JOBS[0].text, true)).toBe(false);
+  expect(isJobPost("Data analyst interview at Blinkit, they want SQL and Excel", false)).toBe(false);
 });

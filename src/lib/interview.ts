@@ -40,11 +40,16 @@ export function fromDateBox(value: string): string | null {
 /** The other way round, to put a saved date back in the box. */
 export const toDateBox = (iso: string) => new Date(Date.parse(iso) + INDIA_MS).toISOString().slice(0, 16);
 
+const formatTime = (iso: string) =>
+  new Date(iso).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
+
 /** "2 Jan 2027, 3:30 pm" */
-export function formatDateTime(iso: string): string {
-  const date = new Date(iso);
-  const time = date.toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Asia/Kolkata" });
-  return `${formatDate(date, "short")}, ${time}`;
+export const formatDateTime = (iso: string) => `${formatDate(new Date(iso), "short")}, ${formatTime(iso)}`;
+
+/** "Sat, 2 Jan, 3:30 pm", for interviews that are coming up. The weekday helps more than the year. */
+export function formatComingUp(iso: string): string {
+  const day = new Date(iso).toLocaleDateString("en-IN", { weekday: "short", day: "numeric", month: "short", timeZone: "Asia/Kolkata" });
+  return `${day}, ${formatTime(iso)}`;
 }
 
 const count = (n: number, word: string) => `${n} ${word}${n === 1 ? "" : "s"}`;

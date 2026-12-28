@@ -17,10 +17,18 @@
   --mark: #ffc915;
   --on-mark: #141618;
   --sign: #141618; /* headings: black by day, yellow by night */
+  --btn: var(--mark);
+  --btn-ink: var(--on-mark);
+  --btn-edge: var(--on-mark);
+  --hover: #141618;
+  --hover-ink: #ffffff;
+  --plain: var(--sheet);
+  --edge: #141618; /* around the boarding pass */
+  --gutter: max(1.25rem, calc((100vw - 72rem) / 2 + 1.25rem));
   color-scheme: light;
 }
 
-/* .night is for parts that look like a lit sign in both themes: the header and the departure board. */
+/* .night is for parts that look like a lit sign in both themes: the header and the departure boards. */
 @media screen {
   [data-theme="dark"],
   .night {
@@ -31,8 +39,55 @@
     --rule: #33393b;
     --field: #7d8588;
     --sign: #ffc915;
+    --hover: #f1f3f1;
+    --hover-ink: #141618;
+    --plain: var(--sheet);
+    --edge: #ffc915;
     color-scheme: dark;
   }
+}
+
+/*
+ * Two big coloured areas. .sign is the strip at the top of a page: yellow by day, black with yellow letters by night.
+ * .wall is the interviewer, and is yellow in both. On yellow everything is black, so buttons turn round: black with
+ * yellow words.
+ */
+.sign,
+.wall {
+  --paper: #ffc915;
+  --sheet: #ffffff;
+  --ink: #141618;
+  --muted: #141618;
+  --rule: #141618;
+  --field: #141618;
+  --sign: #141618;
+  --btn: #141618;
+  --btn-ink: #ffc915;
+  --btn-edge: #141618;
+  --hover: #ffffff;
+  --hover-ink: #141618;
+  --plain: transparent;
+  color-scheme: light;
+  background: var(--paper);
+  color: var(--ink);
+}
+[data-theme="dark"] .sign {
+  --paper: #000000;
+  --sheet: #1a1d1f;
+  --ink: #f1f3f1;
+  --muted: #a9b0b1;
+  --rule: #ffc915;
+  --field: #7d8588;
+  --sign: #ffc915;
+  --btn: #ffc915;
+  --btn-ink: #141618;
+  --btn-edge: #ffc915;
+  --hover: #f1f3f1;
+  --plain: #1a1d1f;
+  color-scheme: dark;
+}
+[data-theme="dark"] .sign:not(.sign-tuck) {
+  border-bottom: 6px solid var(--mark); /* with something held up against it, that has the yellow edge instead */
 }
 
 @theme inline {
@@ -80,36 +135,455 @@ mark {
   font-weight: 700;
   letter-spacing: -0.015em;
   line-height: 1.05;
+  text-wrap: balance; /* no single word left on the last line */
   color: var(--sign);
 }
 
-/*
- * The boarding pass is two pieces of card that meet at a tear line. A mask cuts real holes in both: small dots
- * along the line and a bigger bite at each end.
- */
+/* The boarding pass: one card with a dotted line where the stub tears off. */
 .pass {
-  animation: pass-in 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  display: grid;
+  border: 4px solid var(--edge);
+  border-radius: 0.75rem;
+  background: var(--sheet);
 }
-.pass-main,
-.pass-stub {
-  --cut: 100%; /* which edge is torn: the right one on the main part, the left one on the stub */
-  border-radius: 0.75rem 0 0 0.75rem;
-  mask-image:
-    radial-gradient(circle at var(--cut) 50%, transparent 3px, #000 3.5px),
-    radial-gradient(circle at var(--cut) 0, transparent 11px, #000 11.5px),
-    radial-gradient(circle at var(--cut) 100%, transparent 11px, #000 11.5px);
-  mask-size: 100% 14px, 100% 100%, 100% 100%;
-  mask-position: center;
-  mask-composite: intersect;
+.pass-main {
+  container-type: inline-size; /* so a long company name can be sized to fit */
+  padding: 1.25rem;
 }
 .pass-stub {
-  --cut: 0;
-  border-radius: 0 0.75rem 0.75rem 0;
+  display: flex;
+  flex-direction: column;
+  border-top: 4px dotted var(--rule);
+  padding: 1.25rem;
 }
-@keyframes pass-in {
+.pass-name {
+  margin-top: 0.1em;
+  font-size: clamp(2rem, calc(100cqi / (var(--letters) * 0.58)), 6rem);
+  line-height: 1.02;
+}
+@media (min-width: 48rem) {
+  .pass {
+    grid-template-columns: minmax(0, 1fr) 17rem;
+  }
+  .pass-main {
+    padding: 2rem 2.25rem;
+  }
+  .pass-stub {
+    border-top: 0;
+    border-left: 4px dotted var(--rule);
+    padding: 2rem 1.75rem;
+  }
+}
+
+/* The things you can change on the pass look like writing on a dashed line until you use them. */
+.pass-input {
+  display: block;
+  width: 100%;
+  border-bottom: 2px dashed var(--field);
+  background: transparent;
+  padding: 0.1rem 0 0.3rem;
+  field-sizing: content;
+}
+.pass-input::placeholder {
+  font-weight: 400;
+}
+input.pass-name {
+  height: 1.3em; /* the same empty and filled in */
+}
+.pass-input:hover {
+  border-bottom-color: var(--ink);
+}
+.pass-input:focus-visible {
+  border-bottom-style: solid;
+  border-bottom-color: var(--ink);
+}
+
+/* "Where's your interview?": one box, and two tiles like the arrows on a sign. */
+.ask {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  border: 4px solid var(--btn);
+}
+.ask-box {
+  --muted: #4c5357; /* paler than the sign's black, so the example doesn't look like something they typed */
+  position: relative;
+  grid-column: 1 / -1;
+  min-width: 0;
+  background: var(--sheet);
+}
+[data-theme="dark"] .ask-box {
+  --muted: #a9b0b1;
+}
+.ask-box textarea {
+  display: block;
+  width: 100%;
+  min-height: 8.5rem;
+  max-height: 45dvh;
+  resize: none;
+  background: transparent;
+  padding: 1.1rem 1.25rem;
+  field-sizing: content;
+}
+.ask-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+  min-height: 5.5rem;
+  background: var(--btn);
+  color: var(--btn-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+.ask-tile:hover {
+  background: var(--hover);
+  color: var(--hover-ink);
+}
+.ask-tile:disabled {
+  background: var(--btn);
+  color: var(--btn-ink);
+  opacity: 0.6;
+  cursor: default;
+}
+@media (min-width: 48rem) {
+  .ask {
+    grid-template-columns: minmax(0, 1fr) 8rem 8rem;
+  }
+  .ask-one {
+    grid-template-columns: minmax(0, 1fr) 8rem;
+  }
+  .ask-box {
+    grid-column: auto;
+  }
+}
+
+/* The interview room: the interviewer's wall and your side, over the whole screen. */
+.room {
+  width: 100dvw;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  overflow-y: auto;
+  background: var(--paper);
+  color: var(--ink);
+}
+html:has(.room[open]) {
+  overflow: hidden;
+}
+.room .wall {
+  animation: wall-in 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+@keyframes wall-in {
+  from {
+    transform: translate(var(--wall-from, 0 -100%));
+  }
+}
+.leave {
+  position: fixed;
+  top: 0.75rem;
+  right: 1.25rem;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  border-radius: 0.25rem;
+  background: #141618;
+  padding: 0.35rem 0.7rem;
+  font-family: var(--font-mono), monospace;
+  font-size: 0.875rem;
+  font-weight: 700;
+  color: var(--mark);
+  cursor: pointer;
+}
+.leave:hover {
+  background: var(--mark);
+  color: var(--on-mark);
+  outline: 2px solid var(--on-mark);
+}
+
+/* Your side. --reach is how far the yellow has to come from the wall to get to your words. */
+.said,
+.your-turn {
+  --reach: 1.25rem;
+  padding-inline: var(--reach) 1.25rem;
+}
+.said {
+  position: relative;
+  overflow: clip;
+}
+.your-turn {
+  padding-block: 1rem 1.5rem;
+}
+@media (min-width: 64rem) {
+  .room .wall {
+    --wall-from: -100% 0;
+  }
+  .said,
+  .your-turn {
+    --reach: 3rem;
+    padding-right: 4rem;
+  }
+  .your-turn {
+    padding-bottom: 2.5rem;
+  }
+}
+
+/*
+ * The moment the interviewer picks your weakest claim. The yellow comes out of the wall and into your answer, takes
+ * hold of the claim where you said it, and then the question lands on the wall. 0.75 seconds from start to end.
+ * On a wide screen the wall is beside your words. On a phone it is above them, so the yellow comes down the edge first.
+ */
+.challenge > * {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.challenge-before {
+  position: relative;
+}
+.challenge-before::before {
+  content: "";
+  position: absolute;
+  bottom: -1rem;
+  left: calc(-1 * var(--reach));
+  width: 0.5rem;
+  height: 200vh;
+  background: var(--mark);
+}
+.challenge-claim {
+  position: relative;
+  isolation: isolate;
+  width: fit-content;
+  margin-block: 0.6rem;
+  margin-left: calc(-1 * var(--reach));
+  padding: 0.55rem 1.1rem 0.5rem var(--reach);
+}
+.challenge-claim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: var(--mark);
+  transform-origin: 0 50%;
+}
+.challenge-claim mark {
+  background: none;
+  padding: 0;
+  font-weight: 700;
+}
+.word {
+  display: inline-block;
+  transform-origin: 0 0;
+}
+@media (min-width: 64rem) {
+  .challenge-before::before {
+    display: none;
+  }
+}
+[data-arrives] .challenge-claim::before {
+  animation: reach 0.4s cubic-bezier(0.3, 0.9, 0.3, 1) var(--reach-delay, 0s) backwards;
+}
+[data-arrives] .challenge-claim .word {
+  animation: lift 0.4s cubic-bezier(0.3, 0.9, 0.3, 1) var(--reach-delay, 0s) backwards;
+}
+/* What they said after the claim fades out where it was, and in again under the yellow. */
+[data-arrives] .challenge-rest,
+[data-arrives] [data-part="said"] [data-fades] {
+  animation: go 0.15s ease-out var(--reach-delay, 0s) backwards;
+}
+[data-arrives] .challenge-after,
+[data-arrives] .challenge-claim [data-fades] {
+  animation: come 0.25s ease-out calc(var(--reach-delay, 0s) + 0.15s) backwards;
+}
+.asked-before {
+  animation: go 0.2s ease-out;
+}
+:is(.room, .hero):has([data-arrives]) .asked {
+  animation: ask 0.3s ease-out 0.45s backwards;
+}
+@media (max-width: 63.99rem) {
+  [data-arrives] {
+    --reach-delay: 0.15s;
+  }
+  [data-arrives] .challenge-before::before {
+    animation: arm 0.2s ease-in backwards;
+  }
+}
+@keyframes arm {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes reach {
+  from {
+    transform: scaleX(0);
+  }
+}
+@keyframes lift {
+  from {
+    color: var(--ink);
+    transform: translate(var(--from-x, 0), var(--from-y, 0)) scale(0.95);
+  }
+  35% {
+    color: var(--on-mark);
+  }
+}
+@keyframes go {
+  from {
+    visibility: visible;
+  }
+  to {
+    visibility: visible;
+    opacity: 0;
+  }
+}
+@keyframes come {
   from {
     opacity: 0;
-    transform: translateX(-3rem);
+  }
+}
+@keyframes ask {
+  from {
+    opacity: 0;
+    transform: translateY(0.75rem);
+  }
+}
+
+/*
+ * The same moment outside the room: big on the landing page, small for people who haven't made a brief yet.
+ * --gutter lines the wall up with the rest of the page on very wide screens.
+ */
+.hero-wall {
+  padding: 2rem 1.25rem;
+}
+.hero-said {
+  padding-block: 1.5rem;
+}
+/* The button comes after the moment. If the page's code is slow or doesn't load, it comes by itself. */
+.after-moment {
+  animation: come 0.35s ease-out 5s backwards;
+}
+.hero:has([data-arrives]) .after-moment {
+  animation: ask 0.35s ease-out 0.75s backwards;
+}
+@media (min-width: 64rem) {
+  .hero-wall,
+  .room .wall {
+    padding-right: 3rem;
+    padding-left: var(--gutter);
+  }
+  .hero-full .said,
+  .hero-full .your-turn,
+  .room .said,
+  .room .your-turn {
+    padding-right: var(--gutter);
+  }
+  .hero-full {
+    min-height: min(100dvh - 3.4rem, 48rem);
+  }
+  .hero-small .hero-wall {
+    padding: 2.5rem;
+  }
+}
+
+/* The scorecard. The lowest score sits in yellow that comes out of the wall, because it is the one to fix. */
+.score {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 4.5rem minmax(0, 1fr);
+  column-gap: 1rem;
+  padding-block: 1.1rem;
+}
+.score + .score:not(.score-lowest + .score) {
+  border-top: 1px solid var(--rule);
+}
+.score-number {
+  grid-row: span 2;
+  font-size: 3.5rem;
+  line-height: 0.95;
+}
+.score-name {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 1rem;
+  font-size: 1.25rem;
+  font-weight: 700;
+}
+.score-why {
+  grid-column: 2;
+}
+.score-quote {
+  color: var(--muted);
+}
+.score-lowest {
+  --ink: var(--on-mark);
+  --muted: var(--on-mark);
+  --sign: var(--on-mark);
+  margin-block-end: 0.5rem;
+  padding-block: 1.75rem;
+  color: var(--ink);
+}
+.score-lowest::before {
+  content: "";
+  position: absolute;
+  inset: 0 -100vw 0 calc(-1 * var(--reach));
+  z-index: -1;
+  background: var(--mark);
+  transform-origin: 0 50%;
+  animation: reach 0.45s cubic-bezier(0.3, 0.9, 0.3, 1) 0.15s backwards;
+}
+@media (max-width: 63.99rem) {
+  .score-lowest::before {
+    border-top: 4px solid var(--on-mark); /* on a phone the wall is right above it, in the same yellow */
+    animation: none;
+  }
+}
+.score-lowest .score-number {
+  font-size: 5rem;
+}
+.score-lowest .score-name {
+  font-size: 1.6rem;
+}
+@media (min-width: 40rem) {
+  .score {
+    grid-template-columns: 6rem minmax(0, 1fr);
+  }
+  .score-lowest .score-number {
+    font-size: 7rem;
+  }
+}
+
+/* A company name on the departures board: one flap for each letter, which turn over once when the board loads. */
+.flaps {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 0.55em;
+  font-family: var(--font-mono), monospace;
+  font-weight: 700;
+  line-height: 1.45;
+  text-transform: uppercase;
+}
+.flaps > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.flaps > span > span {
+  min-width: 1.05em;
+  border-radius: 0.12em;
+  background: linear-gradient(var(--paper), var(--paper)) center / 100% 1px no-repeat var(--sheet);
+  padding-inline: 0.1em;
+  text-align: center;
+  animation: flap 0.22s ease-out var(--delay) backwards;
+}
+@keyframes flap {
+  from {
+    opacity: 0;
+    transform: rotateX(-90deg);
   }
 }
 
@@ -136,6 +610,12 @@ mark {
   height: 1.1rem;
   background: var(--on-mark);
   clip-path: polygon(8% 52%, 22% 38%, 40% 58%, 80% 12%, 94% 26%, 41% 86%);
+}
+.wall .tick:checked {
+  background: var(--on-mark);
+}
+.wall .tick:checked::before {
+  background: var(--mark);
 }
 .tick-now:checked::before {
   animation: tick 0.25s ease-out;
@@ -207,19 +687,19 @@ mark {
   }
 }
 
-/* The one yellow button on a page. The black edge keeps its shape clear on white. */
+/* The main button. Yellow with a black edge, so its shape is clear on white. On yellow it is black. */
 @utility btn-main {
   display: inline-block;
-  border: 2px solid var(--on-mark);
+  border: 2px solid var(--btn-edge);
   border-radius: 0.375rem;
-  background: var(--mark);
+  background: var(--btn);
   padding: 0.7rem 1.4rem;
   font-weight: 700;
-  color: var(--on-mark);
+  color: var(--btn-ink);
   cursor: pointer;
   &:hover {
-    background: var(--ink);
-    color: var(--paper);
+    background: var(--hover);
+    color: var(--hover-ink);
   }
   &:disabled {
     background: var(--rule);
@@ -232,7 +712,7 @@ mark {
   display: inline-block;
   border: 1px solid var(--field);
   border-radius: 0.375rem;
-  background: var(--sheet);
+  background: var(--plain);
   padding: 0.4rem 0.8rem;
   font-weight: 600;
   cursor: pointer;
@@ -268,11 +748,47 @@ mark {
   padding: 0.625rem 0.75rem;
 }
 
-/* The only movement is the boarding pass, the tick and the board, and none of it for people who ask for less. */
+/*
+ * Going from one screen to the next: the browser moves the boarding pass from where it was to where it is now, and
+ * the bar at the top stays put. Everything else changes with a short fade.
+ */
+.site-header {
+  view-transition-name: site-header;
+}
+::view-transition {
+  pointer-events: none; /* so nobody has to wait for it to click something */
+}
+::view-transition-group(*) {
+  animation-duration: 0.2s;
+}
+::view-transition-group(.travel) {
+  animation-duration: 0.38s;
+  animation-timing-function: cubic-bezier(0.3, 0.8, 0.2, 1);
+}
+::view-transition-image-pair(.travel),
+::view-transition-old(.travel),
+::view-transition-new(.travel) {
+  animation-duration: 0.38s;
+}
+::view-transition-old(.travel),
+::view-transition-new(.travel) {
+  height: 100%;
+  overflow: clip;
+  object-fit: cover;
+  object-position: 0 0;
+}
+::view-transition-group(site-header) {
+  z-index: 10;
+}
+
+/* Everything that moves means something, and none of it moves for people who ask for less. */
 @media (prefers-reduced-motion: reduce) {
   *,
   ::before,
-  ::after {
+  ::after,
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
     animation: none !important;
     transition: none !important;
   }

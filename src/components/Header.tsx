@@ -10,7 +10,7 @@ const LINK = "py-2 underline-offset-4 hover:underline";
  */
 export function Header({ email, signedOut }: { email?: string | null; signedOut?: boolean }) {
   return (
-    <header className="no-print night border-b border-rule bg-paper text-ink">
+    <header className="site-header no-print night border-b border-rule bg-paper text-ink">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-3 px-5 py-1.5 sm:gap-x-6">
         <Link href="/" className="headline mr-auto py-1 text-xl sm:text-2xl">
           PrepPilot

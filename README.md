@@ -1,12 +1,12 @@
 # PrepPilot
 
-Paste a job description. Get a one-page brief on the company, the role, and what they'll ask you.
+Say where your interview is. Get a one-page brief on the company, the role and what they'll ask you, then practise with an interviewer who argues back.
 
 **Live demo:** _coming soon_ · **1-minute video:** _coming soon_
 
 ## What it does
 
-Sign in, enter a company and a job description, optionally upload your resume, and in about a minute you get a brief with six sections:
+Sign in and answer one question, "Where's your interview?", by talking, typing or pasting the job post. Your words turn into a boarding pass that you check and correct, and you can add your resume. In about a minute you get a brief with six sections:
 
 1. Company in brief
 2. News from the last six months, each with its date and a link to its source
@@ -15,21 +15,21 @@ Sign in, enter a company and a job description, optionally upload your resume, a
 5. Resume match: a score out of 10, with your best proof or the gap for each main requirement
 6. Questions to ask the interviewer
 
-**No job post? Tell us about it.** Speak for up to a minute in English, Hindi or Hinglish, or type. It fills in the company, the role and what they want, using only what you said, and you check it before anything starts. If you said little, it can look for the real job post, and uses it only if you pick it. A brief made from a short description says so.
+**No job post? Just say it.** Speak for up to a minute in English, Hindi or Hinglish, or type. The boarding pass is filled in using only what you said, and nothing starts until you've checked it. If you said little, it can look for the real job post, and uses it only if you pick it. A brief made from a short description says so.
 
-**Then practise with an interviewer who argues back.** Say your answer to a likely question, or type it. You get two tough follow-ups about things you really said, read aloud by the browser, and a scorecard that quotes you. You can also just have an answer checked. The landing page and the sample brief show a written example.
+**Then practise with an interviewer who argues back.** The interview room fills the screen. Say your answer to a likely question, or type it. The interviewer picks the weak claim in your own words, marks it, and pushes back, twice. Then you get a scorecard that quotes you, with the lowest score first, because that's the one to fix. The browser reads the questions aloud, but only after you open the room yourself, and there is a mute button. You can also just have an answer checked. The landing page and the sample brief show a made-up example.
 
-Each brief can have an interview date. History then works as a tracker: upcoming interviews first, with a countdown, how many questions you've ticked, and a status. "Add to calendar" downloads a calendar file with reminders one day and one hour before, and "Check for updates" looks for news that came out after the brief was made.
+Each brief can have an interview date. History is a departures board: the next interview first, with a countdown, how many questions you've ticked, and a status. The next three are also on the New brief page. "Add to calendar" downloads a calendar file with reminders one day and one hour before, and "Check for updates" looks for news that came out after the brief was made.
 
 Briefs are saved to your history and download as a PDF. Signed-out visitors get a landing page at `/` and a finished sample brief at `/sample`.
 
 ## How it works
 
 ```
-Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
-                                         ^                       |
-                                         |  invalid / error      | valid
-                                    Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
+Boarding pass -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
+                                            ^                       |
+                                            |  invalid / error      | valid
+                                       Fall back  <-----------------+---> Save (Postgres + RLS) -> Dossier view
               (retry x2, then 3.1 Flash-Lite, 3.8 Flash, Groq, then a template)
 ```
 
@@ -46,14 +46,17 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Resume match | `src/lib/match.ts` | Checks the AI's proof is really in the resume, then works out the score and gaps |
 | Template | `src/lib/template.ts` | A basic brief with no AI, so the user always gets something |
 | PDF | `src/lib/brief-pdf.tsx` | Turns a brief into a one-page PDF file, with fonts for English, Hindi and ₹ |
-| Tell us about it | `src/lib/describe.ts`, `src/app/api/describe/route.ts` | Turns what somebody says about a job into the form. Code drops anything that isn't backed by their own words |
+| Say where it is | `src/lib/describe.ts`, `src/app/api/describe/route.ts` | Turns what somebody says about a job into the form. Code drops anything that isn't backed by their own words |
 | Job post | `src/lib/job-posts.ts`, `src/app/api/job-post/route.ts` | One search, no AI. Keeps only open jobs whose title names the company and the role |
 | Resume | `src/lib/resume.ts` | PDF text extraction with `unpdf`; scanned PDFs get a clear message |
 | API | `src/app/api/dossier/route.ts` | Checks the user, runs the pipeline, saves the dossier and a run log |
 | Practice | `src/app/api/practice/route.ts` | Reads the question from the saved brief and gives feedback through the same fallback chain |
-| Voice | `src/lib/recorder.ts`, `src/app/api/transcribe/route.ts` | Records up to 2 minutes (1 for a job) and asks Gemini to write it down. The recording is never saved |
+| Voice | `src/lib/use-voice.ts`, `src/lib/recorder.ts`, `src/app/api/transcribe/route.ts` | Records up to 2 minutes (1 for a job) and asks Gemini to write it down. The recording is never saved. The moving bars show the real sound from the microphone |
+| Reading aloud | `src/lib/voice-out.ts` | The browser's own voice reads the interviewer's questions. It never starts by itself |
 | Pushback | `src/lib/pushback.ts`, `src/app/api/pushback/route.ts` | Two follow-ups, then a scorecard. Code checks that every quote is something the person really said |
 | Checklist | `src/lib/ready.ts` | Saves which questions are ticked "Ready" to the account, and keeps them in the browser until that has worked |
+| Interview room | `src/components/Practice.tsx`, `src/components/Challenge.tsx` | Runs a practice from the question to the scorecard, and lifts the weak claim out of the answer |
+| Departures board | `src/lib/departures.ts`, `src/components/Departures.tsx` | Sorts the briefs: coming up, no date yet, past |
 | Interview date | `src/lib/interview.ts`, `src/app/api/plan/route.ts` | Date, countdown and status. All dates are Indian time |
 | Calendar file | `src/lib/calendar.ts` | Writes the `.ics` file with its two reminders |
 | News updates | `src/app/api/updates/route.ts` | One news search, no AI. Keeps only stories the brief doesn't have |
@@ -93,7 +96,7 @@ Input form -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, the company facts, interview dates, the calendar file, the schemas, the pushback quotes, jobs described in Hindi and Hinglish, misheard company names, the choice of job posts, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, the company facts, interview dates, the departures board, the calendar file, the schemas, the pushback quotes, jobs described in Hindi and Hinglish, misheard company names, the choice of job posts, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 

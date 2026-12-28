@@ -11,12 +11,17 @@ export default function SamplePage() {
   return (
     <>
       <Header signedOut />
-      <main className="mx-auto w-full max-w-6xl flex-1 px-5 py-8">
-        <p className="no-print mb-8">
-          This is a sample for a made-up company.{" "}
-          <Link href="/" className="text-link inline-block py-1">Make one for a real job</Link>
-        </p>
-        <DossierView result={sampleResult} isSample />
+      <main className="flex-1">
+        <DossierView
+          result={sampleResult}
+          isSample
+          top={
+            <p>
+              This is a sample for a made-up company.{" "}
+              <Link href="/" className="text-link inline-block py-1 font-semibold">Make one for a real job</Link>
+            </p>
+          }
+        />
       </main>
     </>
   );

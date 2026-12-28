@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { isQuote } from "./pushback";
 
-/** "Tell us about it": turns what somebody says about a job into the New brief form. */
+/** Turns what somebody says about a job into the boarding pass on New brief. */
 export const DESCRIBE_SECONDS = 60;
 
 const said = z.string().describe("Their own words for this, copied exactly from what they said, in one piece. Empty if they didn't say it");
@@ -101,10 +101,16 @@ export function wasMentioned(requirement: string, jobDescription: string): boole
   return meaningful(requirement).some((word) => told.has(word));
 }
 
+/** Long typed text is a pasted job post, and is kept word for word. Speech never is, however long somebody talks. */
+export const isJobPost = (text: string, spoken: boolean) => !spoken && !isShort(text);
+
+/** The longest text /api/describe reads. A job post names the company and the role well before this. */
+export const DESCRIBE_LETTERS = 4000;
+
 export const SHORT_NOTE = "This brief is based on a short description, not the full job post. So the match score is only a rough guide.";
 export const SHORT_NOTE_NO_MATCH = "This brief is based on a short description, not the full job post. So take the role and the questions as a rough guide.";
 
 /** What the browser sends to /api/describe. */
 export const DescribeRequestSchema = z.object({
-  text: z.string().trim().min(10, "Say a little more about the job.").max(4000, "Keep it under 4,000 characters."),
+  text: z.string().trim().min(10, "Say a little more about the job.").max(DESCRIBE_LETTERS, "Keep it under 4,000 characters."),
 });

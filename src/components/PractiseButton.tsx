@@ -1,26 +1,15 @@
 "use client";
 
-import { useReady } from "@/lib/ready";
-import { firstUnready } from "@/lib/questions";
+import { Icon } from "./icons";
+import { usePractice } from "./Practice";
 
-type Props = { briefId: string | null; questions: string[]; savedReady?: number[] };
-
-/** Opens the first question that isn't ticked yet, and goes there. */
-export function PractiseButton({ briefId, questions, savedReady }: Props) {
-  const { ready } = useReady(briefId, questions, savedReady);
-
-  function open() {
-    const row = document.getElementById(`q${firstUnready(ready, questions.length) + 1}`);
-    const details = row?.querySelector("details");
-    if (!row || !details) return;
-    details.open = true;
-    row.scrollIntoView();
-    details.querySelector("summary")?.focus({ preventScroll: true });
-  }
-
+/** Opens the interview room on the first question that isn't ticked yet. */
+export function PractiseButton() {
+  const { open } = usePractice();
   return (
-    <button type="button" onClick={open} className="btn-main text-lg">
+    <button type="button" onClick={() => open()} className="btn-main flex items-center gap-3 text-left text-lg">
       Practise with an interviewer who argues back
+      <Icon name="arrow" />
     </button>
   );
 }
