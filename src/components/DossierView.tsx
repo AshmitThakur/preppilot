@@ -79,13 +79,13 @@ export function DossierView({ result, isSample, top }: { result: DossierResult; 
 
   return (
     <Practice briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample}>
-      <Sign tuck className="pt-4 sm:pt-6">
-        <div className="min-h-11">{top}</div>
+      <Sign tuck className="pt-2 sm:pt-6">
+        <div className="min-h-11 max-sm:-mb-4">{top}</div>
       </Sign>
       <OnSign>
         <BoardingPass result={result} />
       </OnSign>
-      <div className="mx-auto w-full max-w-6xl px-5 pt-6 pb-16 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12 print:block print:p-0">
+      <div className="mx-auto w-full max-w-6xl px-5 pt-4 pb-16 sm:pt-6 lg:grid lg:grid-cols-[11rem_minmax(0,1fr)] lg:gap-12 print:block print:p-0">
         <SectionMenu hasSources={sources.length > 0} />
 
         <article className="print-sheet wrap-anywhere min-w-0">

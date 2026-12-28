@@ -16,26 +16,27 @@ export function BoardingPass({ result, heading: Company = "h1", still }: { resul
     <Pass
       still={still}
       stub={
-        <>
-          <div className="flex items-baseline justify-between gap-4 md:block">
+        // On a phone the score is beside the words, so the button under the pass shows without scrolling.
+        <div className="flex items-center justify-between gap-4 md:flex-1 md:flex-col md:items-start md:gap-1">
+          <div className="md:contents">
             <p className="font-mono text-sm text-muted">{match ? "Resume match" : "Questions"}</p>
-            <p className="md:mt-1">
-              <span className="headline text-6xl text-ink md:text-8xl">{match ? match.score : questions.length}</span>
-              {match ? <span className="font-mono text-lg">/10</span> : null}
-            </p>
+            {match && dossier.short ? <p className="font-mono text-sm font-bold md:order-1">Rough guide</p> : null}
+            {match?.requirements ? (
+              <p className="text-muted md:order-2 md:mt-auto md:pt-1">
+                Meets {met} of {match.requirements.length} main requirements
+              </p>
+            ) : null}
           </div>
-          {match && dossier.short ? <p className="font-mono text-sm font-bold">Rough guide</p> : null}
-          {match?.requirements ? (
-            <p className="mt-auto pt-2 text-muted">
-              Meets {met} of {match.requirements.length} main requirements
-            </p>
-          ) : null}
-        </>
+          <p className="shrink-0">
+            <span className="headline text-5xl text-ink md:text-8xl">{match ? match.score : questions.length}</span>
+            {match ? <span className="font-mono text-lg">/10</span> : null}
+          </p>
+        </div>
       }
     >
       <p className="font-mono text-sm text-muted">To</p>
       <Company className="pass-name headline" style={fitName(company)}>{company}</Company>
-      <dl className="mt-6 grid gap-x-10 gap-y-4 sm:grid-cols-[1.6fr_1fr]">
+      <dl className="mt-3 grid grid-cols-[1.6fr_1fr] gap-x-5 sm:gap-x-10 md:mt-6">
         <PassField name="Role">{jobTitle ?? firstSentence(dossier.role)}</PassField>
         <PassField name="Made on">{formatDate(date, "short")}</PassField>
       </dl>

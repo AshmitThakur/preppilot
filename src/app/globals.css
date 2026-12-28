@@ -148,13 +148,13 @@ mark {
 }
 .pass-main {
   container-type: inline-size; /* so a long company name can be sized to fit */
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
 }
 .pass-stub {
   display: flex;
   flex-direction: column;
   border-top: 4px dotted var(--rule);
-  padding: 1.25rem;
+  padding: 1rem 1.25rem;
 }
 .pass-name {
   margin-top: 0.1em;

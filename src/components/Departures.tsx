@@ -56,7 +56,7 @@ export function Departures({ briefs, over }: { briefs: Departure[]; over?: boole
             <span className="min-w-0">
               <Flaps name={d.company} row={row} />
             </span>
-            <span className="flex items-end justify-between gap-4 font-mono text-sm text-muted md:contents">
+            <span className="flex items-end justify-between gap-4 font-mono text-sm text-muted max-[23rem]:text-xs md:contents">
               <span className="block">
                 <ReadyCount briefId={d.id} questions={d.questions} savedReady={d.ready} />
               </span>
