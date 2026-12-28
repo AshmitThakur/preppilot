@@ -45,7 +45,7 @@ export function TellUs({ onFill }: { onFill: (description: Description) => void 
         maxSeconds={DESCRIBE_SECONDS}
         minLength={10}
         rows={3}
-        placeholder="e.g. Blinkit mein data analyst ka interview hai, SQL aur Excel chahiye"
+        placeholder="e.g. Data analyst interview at Blinkit, they want SQL and Excel"
       />
       <button disabled={loading || recording} className="btn-plain text-sm">
         {loading ? "Filling it in..." : "Fill in the form"}
