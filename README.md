@@ -44,8 +44,6 @@ That last row got worse, and it isn't fixed yet. [The full results](EVALUATION.m
 
 Next.js, TypeScript, Tailwind CSS, Supabase, Gemini, Groq and Tavily. It has 356 tests, which need no API keys: `npm test`.
 
-I built it with Claude Code. I decided what it should do, tested it, and sent back what didn't hold up.
-
 ## Run locally
 
 1. `npm install`
