@@ -7,6 +7,7 @@ import type { RunInfo } from "./generate";
 export type DossierResult = {
   id: string | null;
   company: string;
+  site?: string | null; // the company's own website, only when we're sure (see logo.ts)
   jobTitle?: string | null; // found in the job description, not saved separately
   dossier: Dossier;
   sources: Source[];

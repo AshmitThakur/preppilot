@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { CompanyMark } from "./CompanyMark";
 import { FactBoard } from "./FactBoard";
 import { fitName, Pass, PassField } from "./Pass";
 import { OnSign, Sign } from "./Sign";
 
 /** Shown while a brief is made. The server doesn't report progress, so this only shows what is true: the time. */
-export function Waiting({ company, role }: { company: string; role: string }) {
+export function Waiting({ company, site, role }: { company: string; site: string | null; role: string }) {
   const [seconds, setSeconds] = useState(0);
 
   useEffect(() => {
@@ -37,7 +38,10 @@ export function Waiting({ company, role }: { company: string; role: string }) {
             </div>
           }
         >
-          <p className="font-mono text-sm text-muted">To</p>
+          <div className="flex justify-between">
+            <p className="font-mono text-sm text-muted">To</p>
+            <CompanyMark company={company} site={site} className="pass-mark" />
+          </div>
           <p className="pass-name headline" style={fitName(company)}>{company}</p>
           {role ? (
             <dl className="mt-4">

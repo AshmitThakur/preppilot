@@ -1,4 +1,4 @@
-import { companyLines } from "@/lib/company";
+import { COMPANY_FACTS, companyLines } from "@/lib/company";
 import { formatDate } from "@/lib/date";
 import { SHORT_NOTE, SHORT_NOTE_NO_MATCH } from "@/lib/describe";
 import type { Source } from "@/lib/research";
@@ -12,7 +12,9 @@ import { PdfButton } from "./PdfButton";
 import { Practice } from "./Practice";
 import { PractiseButton } from "./PractiseButton";
 import { ResumeMatch } from "./ResumeMatch";
+import { ScrollIn } from "./ScrollIn";
 import { OnSign, Sign } from "./Sign";
+import { Timeline } from "./Timeline";
 
 function Section({ id, title, children }: { id: string; title: string; children: React.ReactNode }) {
   return (
@@ -29,8 +31,8 @@ function Section({ id, title, children }: { id: string; title: string; children:
   );
 }
 
-/** A link to where something comes from, and the day it was published when we know it. */
-function Cite({ source }: { source?: Source }) {
+/** A link to where something comes from, and the day it was published when we know it and it isn't already shown. */
+function Cite({ source, dated }: { source?: Source; dated?: boolean }) {
   if (!source) return null;
   return (
     <>
@@ -38,8 +40,23 @@ function Cite({ source }: { source?: Source }) {
       <a href={source.url} target="_blank" rel="noreferrer" className="text-link" aria-label={`Source ${source.n}: ${source.title}`}>
         [{source.n}]
       </a>
-      {source.date ? <span className="whitespace-nowrap text-sm text-muted print:text-[9pt]"> {formatDate(new Date(source.date), "short")}</span> : null}
+      {source.date && !dated ? <span className="whitespace-nowrap text-sm text-muted print:text-[9pt]"> {formatDate(new Date(source.date), "short")}</span> : null}
     </>
+  );
+}
+
+/** The rivals as luggage tags. The commas are for screen readers and for paper, where this is a plain list. */
+function Rivals({ names, children }: { names: string; children: React.ReactNode }) {
+  return (
+    <span className="mt-1 flex flex-wrap items-center gap-2 print:inline">
+      {names.split(/,\s*/).map((name, i, all) => (
+        <span key={name} className="tag">
+          {name}
+          {i < all.length - 1 ? <span className="sr-only print:not-sr-only">, </span> : null}
+        </span>
+      ))}
+      {children}
+    </span>
   );
 }
 
@@ -115,7 +132,7 @@ export function DossierView({ result, isSample, top }: { result: DossierResult; 
             </div>
           ) : null}
 
-          <div className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
+          <ScrollIn className="print-body mt-8 space-y-10 print:mt-2 print:space-y-0">
             <BeforeYouWalkIn dossier={dossier} />
 
             <Checklist briefId={id} questions={dossier.questions} savedReady={plan?.ready} isSample={isSample} />
@@ -133,7 +150,7 @@ export function DossierView({ result, isSample, top }: { result: DossierResult; 
                 </p>
               )}
               {dossier.eligibility?.length ? (
-                <p className="border-t border-rule pt-3 print:border-0 print:pt-0">
+                <p className="mt-4 border-t border-rule pt-4 print:mt-0 print:border-0 print:pt-0">
                   <span className="font-semibold">Eligibility, not scored: </span>
                   {dossier.eligibility.join("; ")}
                 </p>
@@ -141,26 +158,26 @@ export function DossierView({ result, isSample, top }: { result: DossierResult; 
             </Section>
 
             <Section id="company" title="The company">
-              {facts.map(({ label, text, source }) => (
-                <p key={label}>
-                  <span className="font-semibold">{label}: </span>
-                  {text}
-                  <Cite source={source ? sourceByNumber.get(source) : undefined} />
-                </p>
-              ))}
+              {facts.map(({ label, text, source }) => {
+                const cite = <Cite source={source ? sourceByNumber.get(source) : undefined} />;
+                return (
+                  <p key={label}>
+                    <span className="font-semibold">{label}: </span>
+                    {label === COMPANY_FACTS.competitors ? <Rivals names={text}>{cite}</Rivals> : <>{text}{cite}</>}
+                  </p>
+                );
+              })}
               {facts.length ? null : <p className="text-muted">We found no company facts we could back up with a source.</p>}
             </Section>
 
             <Section id="news" title="Recent news">
               {dossier.news.length ? (
-                <ul className="list-disc space-y-1 pl-5 print:space-y-0">
-                  {dossier.news.map((item, i) => (
-                    <li key={i}>
-                      {item.headline}
-                      <Cite source={sourceByNumber.get(item.source)} />
-                    </li>
-                  ))}
-                </ul>
+                <Timeline
+                  stories={dossier.news.map((item, i) => {
+                    const source = sourceByNumber.get(item.source);
+                    return { key: String(i), date: source?.date, text: <>{item.headline}<Cite source={source} dated /></> };
+                  })}
+                />
               ) : (
                 <p className="text-muted">No news from the last six months found.</p>
               )}
@@ -192,7 +209,7 @@ export function DossierView({ result, isSample, top }: { result: DossierResult; 
                 </Section>
               </div>
             ) : null}
-          </div>
+          </ScrollIn>
         </article>
       </div>
     </Practice>

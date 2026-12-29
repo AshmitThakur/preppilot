@@ -27,7 +27,7 @@ describe("the board", () => {
   });
 
   it.each([PHONE_COLUMNS, WIDE_COLUMNS])("stays the same size for every fact at %i columns", (columns) => {
-    const rows = rowsNeeded(columns);
+    const rows = rowsNeeded(FACTS, columns);
     for (const fact of [undefined, ...FACTS]) expect(toLetters(fact, columns, rows)).toHaveLength(columns * rows);
   });
 

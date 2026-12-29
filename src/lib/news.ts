@@ -43,7 +43,7 @@ const SOCIAL = /(^|\.)(x|twitter|linkedin|facebook|instagram|youtube|reddit|medi
 const SHARE_PRICE = /share price|shares? (rise|fall|jump|drop|slip|surge|gain|up|down)s?\b|stocks? to watch|stock price|results? (date|preview)/i;
 
 /** "Titan Company Pvt Ltd" -> "titan company" */
-const plainName = (company: string) =>
+export const plainName = (company: string) =>
   company.toLowerCase().replace(/\b(pvt|private|ltd|limited|inc|llp|corp|corporation)\b\.?/g, "").replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 
 /** Whether a text mentions the company at all. */

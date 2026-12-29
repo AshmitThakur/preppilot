@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { useReady } from "@/lib/ready";
+import { FlipCount } from "./FlipCount";
 import { PracticeQuestion } from "./PracticeQuestion";
 
 type Props = { briefId: string | null; questions: string[]; savedReady?: number[]; isSample?: boolean };
@@ -9,17 +10,21 @@ type Props = { briefId: string | null; questions: string[]; savedReady?: number[
 /** The likely questions as a checklist: open one to practise it, tick it when your answer is ready. */
 export function Checklist({ briefId, questions, savedReady, isSample }: Props) {
   const { ready, setReady } = useReady(briefId, questions, savedReady);
-  // Only a tick made just now is animated, not the ones loaded from last time.
-  const [justTicked, setJustTicked] = useState<number | null>(null);
+  // A stamp lands when a question is ticked now, here or in the interview room. The ones from last time are just there.
+  const [fromBefore, setFromBefore] = useState(ready);
+  const allReady = ready.length === questions.length;
 
   return (
     // Not a <Section>, because the rows use the full width.
     <section id="questions" aria-labelledby="questions-title" className="scroll-mt-6 print:border-t print:border-rule">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
         <h2 id="questions-title" className="headline text-2xl print:text-[11pt]">Likely questions</h2>
-        <p role="status" className="no-print font-mono text-sm">
-          {ready.length} of {questions.length} ready
-        </p>
+        <div role="status" className="no-print font-mono text-sm max-sm:w-full">
+          <span className="sr-only">{ready.length} </span>
+          <span aria-hidden className="mr-2 inline-block align-middle"><FlipCount value={ready.length} max={questions.length} /></span>
+          of {questions.length} ready
+          {allReady ? <>. <a href="#pass" className="text-link inline-block py-1 font-bold">See your pass</a></> : null}
+        </div>
       </div>
       <p className="no-print mt-1 text-muted">Open a question and answer it. The interviewer pushes back twice, then scores you. Tick it when you&apos;re ready.</p>
 
@@ -46,11 +51,15 @@ export function Checklist({ briefId, questions, savedReady, isSample }: Props) {
                 checked={ready.includes(i)}
                 onChange={(e) => {
                   setReady(i, e.target.checked);
-                  setJustTicked(e.target.checked ? i : null);
+                  setFromBefore(fromBefore.filter((n) => n !== i));
                 }}
-                className={`tick ${justTicked === i ? "tick-now" : ""}`}
+                className={`tick ${fromBefore.includes(i) ? "" : "tick-now"}`}
               />
-              <span className="hidden font-mono text-sm sm:mt-1 sm:inline">Ready</span>
+              {ready.includes(i) ? (
+                <span aria-hidden className={`stamp stamp-row ${fromBefore.includes(i) ? "" : "stamp-lands"}`}>Ready</span>
+              ) : (
+                <span className="hidden w-20 font-mono text-sm sm:mt-1 sm:inline">Ready</span>
+              )}
             </label>
 
             {/* The PDF only needs the words. */}

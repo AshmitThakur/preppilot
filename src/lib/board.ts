@@ -1,4 +1,4 @@
-import { FACTS, type Fact } from "./facts";
+import type { Fact } from "./facts"; // only the type: the brief page uses these tiles too, and doesn't need the facts
 
 /** Letters across the board: fewer on a phone, so they stay big enough to read. */
 export const PHONE_COLUMNS = 18;
@@ -16,8 +16,8 @@ export function toLines(text: string, columns: number): string[] {
 }
 
 /** Room for the longest fact, so the board never changes size: one line for the kind, the rest for the text. */
-export function rowsNeeded(columns: number): number {
-  return 1 + Math.max(...FACTS.map((fact) => toLines(fact.text, columns).length));
+export function rowsNeeded(facts: Fact[], columns: number): number {
+  return 1 + Math.max(...facts.map((fact) => toLines(fact.text, columns).length));
 }
 
 /** Every letter on the board, row by row, with spaces filling the gaps. No fact gives an empty board. */

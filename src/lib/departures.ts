@@ -4,6 +4,7 @@ import type { InterviewStatus } from "./interview";
 export type Departure = {
   id: string;
   company: string;
+  site?: string | null; // the company's own website, only when we're sure (see logo.ts)
   created_at: string;
   score: number | null;
   questions: string[];

@@ -8,6 +8,7 @@ import { Icon } from "@/components/icons";
 import { PageLoading } from "@/components/PageLoading";
 import { PLAN_COLUMNS, type Plan } from "@/lib/interview";
 import { findJobTitle } from "@/lib/job-title";
+import { companySite } from "@/lib/logo";
 import type { DossierResult } from "@/lib/types";
 
 type PlanRow = { interview_at: string | null; status: string; ready: number[]; updates: unknown; checked_at: string | null };
@@ -46,6 +47,7 @@ async function SavedDossier({ params }: { params: Promise<{ id: string }> }) {
   const result: DossierResult = {
     id: data.id,
     company: data.company,
+    site: companySite({ company: data.company, post: data.job_description, sources: data.sources ?? [], facts: data.content.company, news: data.content.news }),
     jobTitle: findJobTitle(data.job_description),
     dossier: data.content,
     sources: data.sources ?? [],

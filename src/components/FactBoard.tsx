@@ -19,7 +19,7 @@ export function FactBoard({ justOne }: { justOne?: boolean }) {
   }, [paused, justOne]);
 
   const fact = facts[turn % facts.length];
-  const rows = rowsNeeded(columns);
+  const rows = rowsNeeded(FACTS, columns);
 
   return (
     <section aria-label={justOne ? "A fact to read while you wait" : "Facts to read while you wait"} className="night rounded-xl border border-rule bg-paper p-3 text-ink sm:p-5">

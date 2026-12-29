@@ -4,6 +4,7 @@ import { useState } from "react";
 import { formatDate } from "@/lib/date";
 import type { NewsUpdate, Plan } from "@/lib/interview";
 import { post } from "@/lib/post";
+import { Timeline } from "./Timeline";
 
 type Reply = { updates: NewsUpdate[]; found: number; checkedAt: string };
 
@@ -40,14 +41,15 @@ export function NewsUpdates({ id, saved }: { id: string; saved?: Plan | null }) 
       {updates.length ? (
         <div>
           <h3 className="font-semibold">New since you made this brief</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5">
-            {updates.map((u) => (
-              <li key={u.url}>
-                <a href={u.url} target="_blank" rel="noreferrer" className="text-link">{u.title}</a>
-                <span className="text-sm text-muted"> {day(u.date)}</span>
-              </li>
-            ))}
-          </ul>
+          <div className="mt-2">
+            <Timeline
+              stories={updates.map((u) => ({
+                key: u.url,
+                date: u.date,
+                text: <a href={u.url} target="_blank" rel="noreferrer" className="text-link">{u.title}</a>,
+              }))}
+            />
+          </div>
           <p className="mt-2 text-sm text-muted">
             These come straight from a news search. Check they&apos;re about the right company.
           </p>

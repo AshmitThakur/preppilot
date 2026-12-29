@@ -3,8 +3,9 @@ import { ViewTransition } from "react";
 type Props = { children: React.ReactNode; stub: React.ReactNode; still?: boolean };
 
 /**
- * The boarding pass. The same card is filled in on the New brief page, waits while the brief is made, and is at the
- * top of the brief. Because it has one name in all three places, the browser moves it from one to the next.
+ * The boarding pass. The same card is filled in on the New brief page and waits while the brief is made. Because it has
+ * one name there, the browser moves it from one screen to the next. `still` is for a pass that doesn't travel: the one
+ * at the top of the brief is printed fresh instead.
  */
 export function Pass({ children, stub, still }: Props) {
   const card = (

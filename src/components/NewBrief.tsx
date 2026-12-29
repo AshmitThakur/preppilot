@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { DESCRIBE_LETTERS, isJobPost, isNothing, type Description } from "@/lib/describe";
 import { fromDateBox } from "@/lib/interview";
 import { findJobTitle } from "@/lib/job-title";
+import { companySite } from "@/lib/logo";
 import { post } from "@/lib/post";
 import type { DossierResult } from "@/lib/types";
 import { AskBox } from "./AskBox";
@@ -124,7 +125,8 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
 
     try {
       const made = await post<DossierResult>("/api/dossier", { body });
-      const brief = await saveDate({ ...made, jobTitle: job.role.trim() || findJobTitle(jobDescription) });
+      const site = companySite({ company: made.company, post: jobDescription, sources: made.sources, facts: made.dossier.company, news: made.dossier.news });
+      const brief = await saveDate({ ...made, site, jobTitle: job.role.trim() || findJobTitle(jobDescription) });
       startTransition(() => {
         setResult(brief);
         setStage("brief");
@@ -204,7 +206,7 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
             }
           />
         ) : (
-          <Waiting company={job.company} role={job.role} />
+          <Waiting company={job.company} site={companySite({ company: job.company, post: job.details })} role={job.role} />
         )}
       </div>
     );

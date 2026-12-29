@@ -2,6 +2,7 @@ import Link from "next/link";
 import { formatDate } from "@/lib/date";
 import type { Departure } from "@/lib/departures";
 import { formatComingUp, formatDateTime, STATUS_NAME } from "@/lib/interview";
+import { CompanyMark } from "./CompanyMark";
 import { Countdown } from "./Countdown";
 import { ReadyCount } from "./ReadyCount";
 
@@ -13,7 +14,7 @@ export function Flaps({ name, row = 0 }: { name: string; row?: number }) {
   return (
     <>
       <span className="sr-only">{name}</span>
-      <span aria-hidden className="flaps text-xl sm:text-2xl">
+      <span aria-hidden className="flaps text-xl max-[24rem]:text-lg max-[22rem]:text-base sm:text-2xl">
         {name.split(/\s+/).map((word, w) => (
           <span key={w}>
             {[...letters.segment(word)].map(({ segment }, i) => (
@@ -53,8 +54,9 @@ export function Departures({ briefs, over }: { briefs: Departure[]; over?: boole
               )}
               {d.status && d.status !== "preparing" ? <span className="block text-ink">{STATUS_NAME[d.status]}</span> : null}
             </span>
-            <span className="min-w-0">
-              <Flaps name={d.company} row={row} />
+            <span className="flex min-w-0 items-center gap-3 sm:gap-4">
+              <CompanyMark company={d.company} site={d.site} />
+              <span className="min-w-0"><Flaps name={d.company} row={row} /></span>
             </span>
             <span className="flex items-end justify-between gap-4 font-mono text-sm text-muted max-[23rem]:text-xs md:contents">
               <span className="block">

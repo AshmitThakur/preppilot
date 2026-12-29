@@ -73,6 +73,11 @@ export default function PrivacyPage() {
                 </li>
                 <li><b>Groq,</b> another AI service, may get the same text when Google&apos;s is busy. It never gets recordings.</li>
                 <li><b>Tavily</b> gets the company name, and sometimes the role, to search the web.</li>
+                <li>
+                  <b>Logo.dev</b> gets a company&apos;s website address when your browser shows its logo. Your browser asks
+                  it directly, so it also sees your IP address, and that you&apos;re on PrepPilot. It doesn&apos;t get your
+                  name, your email or your brief. <a href="https://logo.dev" target="_blank" rel="noreferrer" className="text-link">Logos provided by Logo.dev</a>
+                </li>
                 <li><b>Supabase</b> keeps the accounts and briefs, on servers in Mumbai.</li>
                 <li><b>Vercel</b> runs this website, so it handles everything you send here. It also sees details like your IP address.</li>
               </List>

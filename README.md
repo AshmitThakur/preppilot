@@ -15,6 +15,8 @@ Sign in and answer one question, "Where's your interview?", by talking, typing o
 5. Resume match: a score out of 10, with your best proof or the gap for each main requirement
 6. Questions to ask the interviewer
 
+**The brief feels like a boarding pass.** It comes out of a printer with the company's logo, or a three-letter airport code. Each question you tick gets a "READY" stamp, and when all of them are done the pass is stamped "CLEARED". The resume match is shown as full, half and empty bars, and the news as a dated timeline.
+
 **No job post? Just say it.** Speak for up to a minute in English, Hindi or Hinglish, or type. The boarding pass is filled in using only what you said, and nothing starts until you've checked it. If you said little, it can look for the real job post, and uses it only if you pick it. A brief made from a short description says so.
 
 **Then practise with an interviewer who argues back.** The interview room fills the screen. Say your answer to a likely question, or type it. The interviewer picks the weak claim in your own words, marks it, and pushes back, twice. Then you get a scorecard that quotes you, with the lowest score first, because that's the one to fix. The browser reads the questions aloud, but only after you open the room yourself, and there is a mute button. You can also just have an answer checked. The landing page and the sample brief show a made-up example.
@@ -57,6 +59,7 @@ Boarding pass -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 | Checklist | `src/lib/ready.ts` | Saves which questions are ticked "Ready" to the account, and keeps them in the browser until that has worked |
 | Interview room | `src/components/Practice.tsx`, `src/components/Challenge.tsx` | Runs a practice from the question to the scorecard, and lifts the weak claim out of the answer |
 | Departures board | `src/lib/departures.ts`, `src/components/Departures.tsx` | Sorts the briefs: coming up, no date yet, past |
+| Company logo | `src/lib/logo.ts` | Finds the company's own website and asks Logo.dev for its logo, or makes a three-letter code |
 | Interview date | `src/lib/interview.ts`, `src/app/api/plan/route.ts` | Date, countdown and status. All dates are Indian time |
 | Calendar file | `src/lib/calendar.ts` | Writes the `.ics` file with its two reminders |
 | News updates | `src/app/api/updates/route.ts` | One news search, no AI. Keeps only stories the brief doesn't have |
@@ -78,6 +81,7 @@ Boarding pass -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 - **The scorecard can't coach anyone to lie.** Early versions said things like "say you measured it with Google Analytics" to someone who hadn't. Now the fix may only use what the person already said, or shrink a claim to what they can back up. That is a rule in the prompt, so unlike the quotes, code can't guarantee it.
 - **A misheard company is a question, not a guess.** Speech recognition turns "Blinkit" into "bling kit", and a brief about the wrong company is useless. So the form shows what was heard and asks "Did you mean Blinkit?". It never changes the name by itself.
 - **A short description can't grow into a job post.** Given only "Backend Developer", the AI made up duties and scored the resume 10/10 against the title. Now code writes the role from the person's own words and drops requirements they never mentioned. With no requirements, there is no score.
+- **No logo rather than a wrong one.** Logos are looked up by website, never by name, because "Titan" makes watches but titan.com belongs to somebody else. A website only counts when its name is exactly the company's, and it is in the job post or on a page the brief quotes. If two websites fit, neither is used. On 184 saved briefs for 20 real companies this found the right website 44 times and a wrong one never. The rest get a code like SWG. Also trusting websites that describe the same kind of business would find more, but in the same test it matched the wrong company in 3% to 22% of tries.
 - **Recordings aren't kept.** A recording goes from the browser to our server to Gemini and is never written down by us. On Gemini's free tier, Google may use what it receives to improve its products, and people there may review it. The app says so next to the button. Paid Gemini keys don't have that rule. The browser may only use the microphone on our own site, and the recording stops if the question is closed.
 - **A usage limit.** Each person gets 10 briefs, 30 practice checks, 40 recordings, 30 pushback requests (10 full practices), 10 news updates, 20 job descriptions told to us and 10 job post searches an hour, so one account can't use up the free quota. Each request is written down before the AI is called, so sending many at once doesn't get around it.
 
@@ -96,11 +100,11 @@ Boarding pass -> Research (Tavily) -> Generate (Gemini, JSON) -> Validate (Zod)
 
 ## Tests
 
-`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, the company facts, interview dates, the departures board, the calendar file, the schemas, the pushback quotes, jobs described in Hindi and Hinglish, misheard company names, the choice of job posts, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
+`npm test` checks the fallback chain, the models' settings, the choice of news, signing in, the company facts, interview dates, the departures board, the calendar file, the schemas, the pushback quotes, jobs described in Hindi and Hinglish, misheard company names, the choice of job posts, the logo rules, the question rules, the resume scoring, the PDF, the template and resume reading. It uses pretend AI models, so it needs no keys.
 
 ## Tech
 
-Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Zod, react-pdf.
+Next.js 16 (App Router, TypeScript), Tailwind CSS, Supabase (Postgres, Auth, RLS), Gemini, Groq, Tavily, Logo.dev, Zod, react-pdf.
 
 ## What I'd do next
 
