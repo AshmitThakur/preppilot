@@ -71,6 +71,11 @@ describe("what the browser sends", () => {
     ]);
   });
 
+  it("counts a new line as one letter, though a form sends it as two", () => {
+    const post = "Do SQL.\n".repeat(2500).trim(); // just under 20,000 the way it was typed
+    expect(DossierRequestSchema.parse({ company: "Acme", jobDescription: post.replace(/\n/g, "\r\n") }).jobDescription).toBe(post);
+  });
+
   it("checks a practice answer", () => {
     const request = { dossierId: "7f9c24e8-3b12-4fef-91e0-56a2d5a5a0a1", questionIndex: 0, answer: "I would check the logs first." };
     expect(PracticeRequestSchema.safeParse(request).success).toBe(true);

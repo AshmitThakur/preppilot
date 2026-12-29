@@ -23,7 +23,7 @@ export function parseReady(saved: string | null, questionCount: number): number[
 // The newest ticks since the page loaded, also for briefs without an id and browsers that don't allow saving.
 const memory = new Map<string, string>();
 const sending = new Map<string, Promise<void>>();
-const sent = new Map<string, string>(); // the last ticks the account has
+const sent = new Map<string, string>(); // the ticks the account has, as far as this tab knows
 
 function inBrowser(key: string): string | null {
   try {
@@ -38,7 +38,10 @@ const read = (key: string) => inBrowser(key) ?? memory.get(key) ?? null;
 function subscribe(onChange: () => void) {
   // The same brief open in another tab.
   function onStorage(e: StorageEvent) {
-    if (e.key?.startsWith("ready:") && e.newValue) memory.set(e.key, e.newValue);
+    if (e.key?.startsWith("ready:") && e.newValue) {
+      memory.set(e.key, e.newValue);
+      sent.delete(e.key); // the other tab saves these, so the account no longer has ours
+    }
     onChange();
   }
   window.addEventListener(EVENT, onChange);
@@ -63,7 +66,8 @@ function send(briefId: string, key: string, questionCount: number) {
       if (!memory.has(key)) memory.set(key, saving);
       if (inBrowser(key) === saving) localStorage.removeItem(key);
     } catch {
-      // Still in this browser, and sent again next time.
+      // Still in this browser, and sent again next time. It may have arrived, so we don't know what the account has.
+      sent.delete(key);
     }
   });
   sending.set(key, job);

@@ -65,6 +65,6 @@ export function pickJobPosts(pages: Page[], company: string, role: string): JobP
 
 /** What the browser sends to /api/job-post. */
 export const JobPostRequestSchema = z.object({
-  company: z.string().trim().min(2, "Enter the company name.").max(120),
-  role: z.string().trim().min(2, "Enter the role.").max(120),
+  company: z.string().trim().min(2, "Enter the company name.").max(120, "Keep the company name under 120 characters."),
+  role: z.string().trim().min(2, "Enter the role.").max(120, "Keep the role under 120 characters."),
 });

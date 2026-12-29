@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { interviewFile } from "@/lib/calendar";
-import { formatDateTime, fromDateBox, INTERVIEW_STATUSES, STATUS_NAME, toDateBox, type InterviewStatus, type Plan } from "@/lib/interview";
+import { DATE_LIMITS, formatDateTime, fromDateBox, INTERVIEW_STATUSES, STATUS_NAME, toDateBox, type InterviewStatus, type Plan } from "@/lib/interview";
 import { post } from "@/lib/post";
 import { saveFile } from "@/lib/save-file";
 import { Countdown } from "./Countdown";
@@ -40,6 +40,12 @@ export function InterviewPlan({ id, company, jobTitle, saved }: Props) {
     if (!(await save({ interviewAt }))) return;
     setAt(interviewAt);
     setBox(interviewAt ? toDateBox(interviewAt) : "");
+    setEditing(false);
+  }
+
+  function cancelEditing() {
+    setBox(at ? toDateBox(at) : "");
+    setError("");
     setEditing(false);
   }
 
@@ -89,6 +95,7 @@ export function InterviewPlan({ id, company, jobTitle, saved }: Props) {
               <input
                 id="interview-at"
                 type="datetime-local"
+                {...DATE_LIMITS}
                 required
                 value={box}
                 onChange={(e) => setBox(e.target.value)}
@@ -98,7 +105,7 @@ export function InterviewPlan({ id, company, jobTitle, saved }: Props) {
               {editing ? (
                 <>
                   <button type="button" disabled={busy} onClick={() => saveDate(null)} className="btn-plain text-sm">Remove date</button>
-                  <button type="button" disabled={busy} onClick={() => setEditing(false)} className="btn-plain text-sm">Cancel</button>
+                  <button type="button" disabled={busy} onClick={cancelEditing} className="btn-plain text-sm">Cancel</button>
                 </>
               ) : null}
             </div>

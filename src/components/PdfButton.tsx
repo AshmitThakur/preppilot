@@ -1,13 +1,26 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { saveFile } from "@/lib/save-file";
 import type { DossierResult } from "@/lib/types";
+
+/**
+ * On paper, the pass and the stamps are hidden for a moment. When they come back, the browser would print the pass and
+ * land the stamps all over again, so this skips them to the end.
+ */
+function skipReplay() {
+  requestAnimationFrame(() => document.getAnimations().forEach((animation) => animation.finish()));
+}
 
 /** Saves the brief as a PDF file. The PDF library is big, so it is only loaded on the first click. */
 export function PdfButton({ result }: { result: DossierResult }) {
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    window.addEventListener("afterprint", skipReplay);
+    return () => window.removeEventListener("afterprint", skipReplay);
+  }, []);
 
   async function download() {
     setBusy(true);

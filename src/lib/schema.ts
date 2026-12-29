@@ -125,6 +125,7 @@ export const DossierRequestSchema = z.object({
     .max(120, "Keep the company name under 120 characters."),
   jobDescription: z
     .string("Paste the job description.")
+    .overwrite((text) => text.replace(/\r\n/g, "\n")) // a form sends every new line as two characters
     .trim()
     .max(20000, "That job description is too long. Keep it under 20,000 characters."),
   // True when they told us about the job instead of pasting a post. Then the role alone is enough.

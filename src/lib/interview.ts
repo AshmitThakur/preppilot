@@ -31,6 +31,9 @@ const INDIA_MS = 5.5 * 60 * 60 * 1000;
 const MINUTE = 60_000;
 const DAY = 24 * 60 * MINUTE;
 
+/** The dates the box takes. Without a last one, it lets people type a year like 20277. */
+export const DATE_LIMITS = { min: "2020-01-01T00:00", max: "2099-12-31T23:59" };
+
 /** The date box gives "2027-01-02T15:30" with no time zone. Like every date here, it means Indian time. */
 export function fromDateBox(value: string): string | null {
   const date = new Date(`${value}:00${INDIA}`);

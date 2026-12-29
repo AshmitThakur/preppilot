@@ -251,14 +251,15 @@ mark {
   background: #fff; /* logos are drawn for white paper */
   object-fit: contain;
 }
+/* Tucked into the corner of the pass, so it always ends above the name, however long the name is. */
 .pass-mark {
-  margin: -0.5rem -0.35rem -0.75rem 0;
-  font-size: 0.75rem;
+  margin: -0.6rem -0.6rem -0.5rem 0;
+  font-size: 0.7rem;
 }
 @media (min-width: 48rem) {
   .pass-mark {
-    margin: -0.5rem -0.5rem -1.5rem 0;
-    font-size: 1.35rem;
+    margin: -1.25rem -1.35rem -0.75rem 0;
+    font-size: 1.15rem;
   }
 }
 
@@ -800,6 +801,16 @@ html:has(.room[open]) {
 }
 .bar > .bar-missing {
   width: 0;
+}
+
+/* High contrast mode on Windows takes every background colour away. These are nothing but a background, so they keep one. */
+@media (forced-colors: active) {
+  .tick:checked::before,
+  .bar > span,
+  .knob {
+    forced-color-adjust: none;
+    background: CanvasText !important;
+  }
 }
 
 /* News down a line, like stops on a route. */

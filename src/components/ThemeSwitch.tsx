@@ -77,7 +77,7 @@ export function ThemeSwitch() {
     >
       <Sun className="size-4 text-mark dark:text-field" />
       <span className="flex h-6 w-10 items-center rounded-full border-2 border-ink p-0.5">
-        <span className="size-4 rounded-full bg-ink dark:translate-x-4 dark:bg-mark" />
+        <span className="knob size-4 rounded-full bg-ink dark:translate-x-4 dark:bg-mark" />
       </span>
       <Moon className="size-4 text-field dark:text-mark" />
     </button>

@@ -17,6 +17,8 @@ export function ResumeBox({ file, onChange }: { file: File | null; onChange: (fi
     if (!next) return;
     if (next.type !== "application/pdf" && !next.name.toLowerCase().endsWith(".pdf")) {
       setProblem("That isn't a PDF. Save your resume as a PDF and try again.");
+    } else if (!next.size) {
+      setProblem("That file is empty. Save your resume as a PDF again, or choose a different one.");
     } else if (next.size > MAX_RESUME_BYTES) {
       setProblem("That file is too big. Use a PDF under 4 MB.");
     } else {
@@ -73,6 +75,7 @@ export function ResumeBox({ file, onChange }: { file: File | null; onChange: (fi
           type="button"
           onClick={() => {
             onChange(null);
+            setProblem("");
             input.current?.focus();
           }}
           className="btn-plain mt-2 text-sm"

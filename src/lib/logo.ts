@@ -69,7 +69,7 @@ export function companySite({ company, post, sources = [], facts, news }: Brief)
   const inPost = namedAfter(hostsIn(post ?? ""), company);
   if (inPost.length) return inPost.length === 1 ? inPost[0] : null;
 
-  const quoted = new Set([...Object.values(facts ?? {}).map((fact) => (typeof fact === "object" ? fact.source : 0)), ...(news ?? []).map((item) => item.source)]);
+  const quoted = new Set([...Object.values(facts ?? {}).map((fact) => (fact && typeof fact === "object" ? fact.source : 0)), ...(news ?? []).map((item) => item.source)]);
   const found = sources.filter((s) => URL.canParse(s.url)).map((s) => ({ n: s.n, host: new URL(s.url).hostname }));
   const [site, another] = namedAfter(found.map((s) => s.host), company);
   const isQuoted = found.some((s) => quoted.has(s.n) && mainPart(s.host) === site);

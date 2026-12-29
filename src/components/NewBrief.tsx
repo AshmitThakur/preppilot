@@ -21,6 +21,8 @@ const EMPTY: Job = { company: "", heard: "", maybe: "", role: "", details: "", i
 const postJson = <T,>(url: string, data: unknown) =>
   post<T>(url, { headers: { "Content-Type": "application/json" }, body: JSON.stringify(data) });
 
+const MAX_LETTERS = 20_000; // the most the server takes, and the most that fits in the boxes
+
 /** What the server gets as the job description, and whether it is only what somebody told us. */
 function jobText(job: Job) {
   const role = job.role.trim();
@@ -50,7 +52,7 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
   const [result, setResult] = useState<DossierResult | null>(null);
   const [error, setError] = useState("");
   const [cameBack, setCameBack] = useState(false);
-  const asking = useRef(false); // so two quick taps on Next ask only once
+  const asking = useRef(false); // so two quick taps on Next or Make my brief ask only once
   const screen = useRef<HTMLDivElement>(null);
 
   // When the screen changes, move there, so keyboard and screen reader users aren't left behind. A layout effect does
@@ -112,11 +114,23 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
   }
 
   async function make() {
+    if (asking.current) return;
+    asking.current = true;
+    try {
+      await resume?.slice(0, 1).arrayBuffer();
+    } catch {
+      // The browser won't send a file that was changed or moved after it was chosen.
+      setResume(null);
+      setError("Your resume was changed or moved after you chose it. Choose it again.");
+      asking.current = false;
+      return;
+    }
     startTransition(() => {
       setError("");
       setStage("waiting");
     });
-    const { text: jobDescription, described } = jobText(job);
+    const { text: whole, described } = jobText(job);
+    const jobDescription = whole.slice(0, MAX_LETTERS); // the role above it can make a very long post too long
     const body = new FormData();
     body.set("company", job.company.trim());
     body.set("jobDescription", jobDescription);
@@ -136,6 +150,8 @@ export function NewBrief({ below }: { below: React.ReactNode }) {
         setError(err instanceof Error ? err.message : "Something went wrong.");
         setStage("check");
       });
+    } finally {
+      asking.current = false;
     }
   }
 

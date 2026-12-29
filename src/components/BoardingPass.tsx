@@ -22,7 +22,7 @@ export function BoardingPass({ result, heading: Company = "h1", still }: { resul
         // On a phone the score is beside the words, so the button under the pass shows without scrolling.
         <div className="flex items-center justify-between gap-4 md:flex-1 md:flex-col md:items-start md:gap-1">
           <div className="md:contents">
-            <p className="font-mono text-sm text-muted">{match ? "Resume match" : "Questions"}</p>
+            <p className="relative font-mono text-sm text-muted">{match ? "Resume match" : "Questions"}</p>
             {match && dossier.short ? <p className="font-mono text-sm font-bold md:order-1">Rough guide</p> : null}
             {match?.requirements ? (
               <p className="text-muted md:order-2 md:mt-auto md:pt-1">

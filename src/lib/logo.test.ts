@@ -76,6 +76,8 @@ describe("companySite", () => {
     expect(companySite({ company: "CRED", sources: [source(1, "https://cred.club")], facts: old, news: [{ source: 1 }] })).toBe("cred.club");
     expect(companySite({ company: "CRED", sources: [source(1, "not a url")], facts: null, news: null, post: null })).toBeNull();
     expect(companySite({ company: "", post: "https://example.com" })).toBeNull();
+    const broken = { ...old, stage: null } as never;
+    expect(companySite({ company: "CRED", sources: [source(1, "https://cred.club")], facts: broken, news: [{ source: 1 }] })).toBe("cred.club");
   });
 });
 

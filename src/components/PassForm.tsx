@@ -2,6 +2,7 @@
 
 import { useEffect, useLayoutEffect, useRef } from "react";
 import { hasFewDetails, isJobPost } from "@/lib/describe";
+import { DATE_LIMITS } from "@/lib/interview";
 import type { JobPost } from "@/lib/job-posts";
 import { FindJobPost } from "./FindJobPost";
 import { Icon } from "./icons";
@@ -133,6 +134,7 @@ export function PassForm({ job, setJob, resume, setResume, error, onBack, onMake
                 <input
                   id="at"
                   type="datetime-local"
+                  {...DATE_LIMITS}
                   value={at}
                   onChange={(e) => change({ at: e.target.value })}
                   className={`pass-input text-lg ${at ? "font-semibold" : "text-muted"}`}

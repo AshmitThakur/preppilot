@@ -8,8 +8,8 @@ export function ReadyCount({ briefId, questions, savedReady }: { briefId: string
   return (
     <>
       <span aria-hidden className="mb-1.5 flex gap-1">
-        {questions.map((question, i) => (
-          <span key={question} className={`h-4 w-2 ${i < ready.length ? "bg-mark" : "bg-rule"}`} />
+        {questions.map((_, i) => (
+          <span key={i} className={`h-4 w-2 ${i < ready.length ? "bg-mark" : "bg-rule"}`} />
         ))}
       </span>
       <span className="whitespace-nowrap">
